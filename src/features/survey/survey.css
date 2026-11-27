@@ -94,3 +94,19 @@
     transition: none;
   }
 }
+
+.survey-manageActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+.survey-cancelBtn {
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+  color: var(--danger-ink);
+}
+.survey-cancelBtn:hover {
+  background: var(--danger);
+  color: var(--on-dark);
+}

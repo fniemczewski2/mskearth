@@ -1,13 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const rpc = vi.fn();
-vi.mock('./_lib/supabaseAdmin.js', () => ({ getSupabaseAdmin: () => ({ rpc }) }));
-vi.mock('./_lib/rateLimit.js', () => ({
+vi.mock('../_lib/supabaseAdmin.js', () => ({ getSupabaseAdmin: () => ({ rpc }) }));
+vi.mock('../_lib/rateLimit.js', () => ({
   rejectIfLimited: vi.fn().mockResolvedValue(false),
 }));
-vi.mock('./_lib/captcha.js', () => ({ verifyCaptcha: vi.fn().mockResolvedValue(true) }));
+vi.mock('../_lib/captcha.js', () => ({ verifyCaptcha: vi.fn().mockResolvedValue(true) }));
+vi.mock('../_lib/surveyEmail.js', () => ({
+  afterBooking: vi.fn().mockResolvedValue(true),
+  loadGroup: vi.fn(),
+  sendTemplate: vi.fn(),
+  templateVars: vi.fn(),
+}));
 
-import handler from './survey-book.js';
+import handler from '../survey-book.js';
 
 const SLOT = '11111111-1111-4111-8111-111111111111';
 const good = { slug: 'abc', name: 'Ola', email: 'Ola@Example.com', slotIds: [SLOT], consent: true };

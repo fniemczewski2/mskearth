@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { supabase } from '../../services/supabaseClient.js';
+import { adminRequest } from './adminApi.js';
 import { useConfirm } from '../../shared/components/ConfirmDialog.jsx';
 import { INTL_LOCALE } from '../../shared/config/site.js';
 
@@ -10,20 +10,7 @@ const STATUS_LABELS = { active: 'aktywna', past_due: 'nieudana płatność' };
 const money = new Intl.NumberFormat(INTL_LOCALE.pl, { style: 'currency', currency: 'PLN' });
 const day = new Intl.DateTimeFormat(INTL_LOCALE.pl, { dateStyle: 'medium' });
 
-/** Zadanie do api/finance z tokenem zalogowanego administratora. */
-async function financeRequest(path, options = {}) {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
-
-  const res = await fetch(`${FINANCE_URL}${path}`, {
-    ...options,
-    headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, ...options.headers },
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? `Błąd ${res.status}`);
-  return body;
-}
+const financeRequest = (path, options) => adminRequest(`${FINANCE_URL}${path}`, options);
 
 /** Panel finansow: saldo Stripe i wplaty cykliczne. Dane pochodza bezposrednio ze Stripe. */
 export default function FinancePanel() {
@@ -64,7 +51,6 @@ export default function FinancePanel() {
     try {
       await financeRequest('', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'cancel', subscriptionId: row.id }),
       });
       await load(query.trim());

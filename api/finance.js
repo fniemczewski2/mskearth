@@ -1,6 +1,6 @@
-import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
+import { requireAdmin } from './_lib/adminAuth.js';
 import { applyCors } from './_lib/cors.js';
 import { log, redact } from './_lib/log.js';
 import { msg } from './_lib/messages.js';
@@ -19,31 +19,6 @@ const CancelSchema = z.object({
   action: z.literal('cancel'),
   subscriptionId: z.string().trim().regex(SUBSCRIPTION_ID_RE),
 });
-
-/**
- * Sprawdza token sesji Supabase z naglowka Authorization i uprawnienia administratora
- * (funkcja SQL is_admin wykonana w imieniu tego uzytkownika). Zwraca uzytkownika albo null.
- */
-async function requireAdmin(req) {
-  const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
-  const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;
-  const key =
-    process.env.SUPABASE_PUBLISHABLE_KEY ??
-    process.env.SUPABASE_ANON_KEY ??
-    process.env.VITE_SUPABASE_ANON_KEY;
-  if (!token || !url || !key) return null;
-
-  const asUser = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
-  const { data: userData, error: userError } = await asUser.auth.getUser(token);
-  if (userError || !userData?.user) return null;
-
-  const { data: isAdmin, error } = await asUser.rpc('is_admin');
-  if (error || isAdmin !== true) return null;
-  return userData.user;
-}
 
 const sumCurrency = (entries) =>
   (entries ?? []).filter((e) => e.currency === CURRENCY).reduce((sum, e) => sum + e.amount, 0) / 100;

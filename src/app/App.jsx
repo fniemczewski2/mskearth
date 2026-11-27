@@ -23,6 +23,7 @@ const DonatePage = lazyWithRetry(() => import('../features/donate/donatePage.jsx
 const ThankYou = lazyWithRetry(() => import('../features/donate/thankyou.jsx'));
 const SubscriptionPage = lazyWithRetry(() => import('../features/donate/subscriptionPage.jsx'));
 const SurveyPage = lazyWithRetry(() => import('../features/survey/surveyPage.jsx'));
+const ManageBookingPage = lazyWithRetry(() => import('../features/survey/manageBookingPage.jsx'));
 const NotFound = lazyWithRetry(() => import('../features/notFound/notFound.jsx'));
 
 export default function App() {
@@ -93,6 +94,7 @@ export default function App() {
               <Route path="dziekujemy" element={<ThankYou />} />
               <Route path="subskrypcja" element={<SubscriptionPage />} />
               <Route path="ankieta/:slug" element={<SurveyPage />} />
+              <Route path="ankieta/:slug/rezerwacja" element={<ManageBookingPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

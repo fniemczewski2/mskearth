@@ -8,6 +8,7 @@ import ContactPeopleCMS from './cms/contactCMS.jsx';
 import RecruitmentCMS from './cms/recruitmentCMS.jsx';
 import SurveysCMS from './cms/surveysCMS.jsx';
 import FinancePanel from './financePanel.jsx';
+import AutomationsPanel from './automationsPanel.jsx';
 
 const TABS = [
   { id: 'recruitment', label: 'Rekrutacja' },
@@ -17,6 +18,7 @@ const TABS = [
   { id: 'contact', label: 'Kontakt' },
   { id: 'surveys', label: 'Ankiety' },
   { id: 'finance', label: 'Finanse', path: '/admin/finanse' },
+  { id: 'automations', label: 'Automatyzacje', path: '/admin/automatyzacje' },
 ];
 
 const DEFAULT_TAB = 'articles';
@@ -30,6 +32,7 @@ const PANELS = {
   contact: ContactPeopleCMS,
   surveys: SurveysCMS,
   finance: FinancePanel,
+  automations: AutomationsPanel,
 };
 
 function AdminPanelNav() {

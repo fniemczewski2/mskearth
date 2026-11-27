@@ -1,173 +1,199 @@
-import crypto from 'node:crypto';
+import { z } from 'zod';
+
+import { requireAdmin } from './_lib/adminAuth.js';
+import { recentRuns, recordRun } from './_lib/automationRuns.js';
+import { applyCors } from './_lib/cors.js';
+import { isCronAuthorized } from './_lib/cron.js';
+import { log, redact } from './_lib/log.js';
+import { msg } from './_lib/messages.js';
+import { rejectIfLimited } from './_lib/rateLimit.js';
+import {
+  OPEN_STATUS_LABEL,
+  SLACK_CRON_SCHEDULE,
+  SLACK_USER_ID_RE,
+  buildMessages,
+  getAllListItems,
+  groupTasksByUser,
+  isSendWeek,
+  nextScheduledSend,
+  resolveNames,
+  sendReminders,
+  slackConfig,
+  weekIndexWarsaw,
+} from './_lib/slackReminders.js';
+import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 
 export const config = { maxDuration: 60 };
 
-// Konfiguracja listy Slack (ID kolumn i listy) z env, zeby nie trzymac jej w kodzie.
-const LIST_ID = process.env.SLACK_LIST_ID;
-const LIST_URL = process.env.SLACK_LIST_URL;
-const STATUS_COL = process.env.SLACK_STATUS_COL;
-const ASSIGNEE_COL = process.env.SLACK_ASSIGNEE_COL;
-const TITLE_COL = process.env.SLACK_TITLE_COL;
+const AUTOMATION = 'slack_task_reminders';
+// Ponowna reczna wysylka w tym czasie wymaga potwierdzenia (ochrona przed podwojnym kliknieciem).
+const REPEAT_GUARD_MS = 10 * 60 * 1000;
 
-const OPEN_STATUS_VALUES = new Set(['OptHLOTJ6CC', 'OptNYET7N6L', 'OptHERGQPA4']);
+const SendSchema = z.object({
+  action: z.literal('send'),
+  userIds: z.array(z.string().regex(SLACK_USER_ID_RE)).max(200).optional(),
+  repeat: z.boolean().optional().default(false),
+});
 
-async function slackApi(method, body) {
-  const res = await fetch(`https://slack.com/api/${method}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      Authorization: `Bearer ${process.env.SLACK_BOT_TOKEN}`,
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(8000),
-  });
-  const data = await res.json();
-  if (!data.ok) throw new Error(`${method}: ${data.error}`);
-  return data;
-}
-
-function extractText(element) {
-  if (Array.isArray(element)) return element.map(extractText).join('');
-  if (element && typeof element === 'object') {
-    if (typeof element.text === 'string') return element.text;
-    for (const key of ['elements', 'rich_text']) {
-      if (key in element) return extractText(element[key]);
-    }
-  }
-  return '';
-}
-
-async function getAllListItems(listId) {
-  const items = [];
-  let cursor;
-  do {
-    const data = await slackApi('slackLists.items.list', {
-      list_id: listId,
-      include_list: false,
-      limit: 100,
-      ...(cursor ? { cursor } : {}),
-    });
-    items.push(...(data.items || []));
-    cursor = data.response_metadata?.next_cursor;
-  } while (cursor);
-  return items;
-}
-
-function groupTasksByUser(items) {
-  const tasksByUser = {};
-
-  for (const rec of items) {
-    let isOpen = false;
-    let taskName = 'Zadanie bez nazwy';
-    let assignees = [];
-
-    for (const field of rec.fields || []) {
-      switch (field.column_id) {
-        case STATUS_COL: {
-          const selected = field.select || [];
-          isOpen = selected.length > 0 && OPEN_STATUS_VALUES.has(selected[0]);
-          break;
-        }
-        case ASSIGNEE_COL:
-          assignees = field.user || [];
-          break;
-        case TITLE_COL:
-          taskName = field.text || extractText(field.rich_text || []) || taskName;
-          break;
-      }
-    }
-
-    if (isOpen) {
-      for (const userId of assignees) {
-        (tasksByUser[userId] ||= []).push(taskName);
-      }
-    }
-  }
-  return tasksByUser;
-}
-
-async function sendReminders(tasksByUser) {
-  const results = [];
-
-  for (const [userId, tasks] of Object.entries(tasksByUser)) {
-    try {
-      const main = await slackApi('chat.postMessage', {
-        channel: userId,
-        text: `Cześć! Przypominam o zadaniach na agendzie${LIST_URL ? ` (<${LIST_URL}|zobacz>)` : ''}. Szczegóły znajdziesz w wątku tej wiadomości.`,
-      });
-
-      const threadText =
-        'Twoje bieżące zadania (Do zrobienia, W trakcie lub Zawieszone):\n\n' +
-        tasks.map((t) => `• ${t}`).join('\n');
-
-      await slackApi('chat.postMessage', {
-        channel: userId,
-        text: threadText,
-        thread_ts: main.ts,
-      });
-
-      results.push({ userId, tasks: tasks.length, ok: true });
-    } catch (err) {
-      console.error(`Błąd wysyłki do ${userId}:`, err.message);
-      results.push({ userId, ok: false, error: err.message });
-    }
-  }
-  return results;
-}
+const runStatus = (results) => {
+  const failed = results.filter((r) => !r.ok).length;
+  if (!failed) return 'ok';
+  return failed === results.length ? 'error' : 'partial';
+};
 
 /**
- * Numer tygodnia liczony od stalego poniedzialku (2024-01-08), w strefie Europe/Warsaw.
- * Parzystosc tego licznika nie "przeskakuje" na przelomie lat 53-tygodniowych
- * (np. 2026 -> 2027), w przeciwienstwie do numeru tygodnia ISO.
+ * Przypomnienia o otwartych zadaniach ze Slack Lists.
+ * Vercel Cron (naglowek z CRON_SECRET): w poniedzialki tygodni parzystych wysyla przypomnienia wszystkim.
+ * Panel administracyjny (token sesji administratora):
+ *   GET  stan konfiguracji, harmonogram, podglad odbiorcow i tresci, historia przebiegow
+ *   POST { action: 'send', userIds?, repeat? } reczna wysylka (wszystkim albo wybranym osobom)
  */
-function weekIndexWarsaw(date = new Date()) {
-  const [y, m, d] = date.toLocaleDateString('en-CA', { timeZone: 'Europe/Warsaw' }).split('-').map(Number);
-  return Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(2024, 0, 8)) / (7 * 86400000));
-}
-
-function isAuthorized(header, secret) {
-  if (!secret) return false;
-  const got = Buffer.from(String(header ?? ''));
-  const expected = Buffer.from(`Bearer ${secret}`);
-  return got.length === expected.length && crypto.timingSafeEqual(got, expected);
-}
-
 export default async function handler(req, res) {
-  if (req.method !== 'GET' && req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (isCronAuthorized(req)) return cron(req, res);
+
+  if (applyCors(req, res, { methods: ['GET', 'POST'] })) return;
+  if (await rejectIfLimited(req, res, 'automation')) return;
+  res.setHeader('Cache-Control', 'no-store');
+
+  const admin = await requireAdmin(req);
+  if (!admin) {
+    log.security('automation_forbidden', req);
+    return res.status(403).json({ code: 'forbidden', error: msg(req, 'forbidden') });
   }
 
-  if (!isAuthorized(req.headers.authorization, process.env.CRON_SECRET)) {
-    return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    return req.method === 'GET' ? await overview(res) : await manualSend(req, res, admin);
+  } catch (err) {
+    log.error('slack_reminders.admin', err);
+    return res.status(502).json({ code: err.code ?? 'server', error: err.message });
+  }
+}
+
+async function cron(req, res) {
+  const db = getSupabaseAdmin();
+  const config = slackConfig();
+  if (config.missing.length) {
+    await recordRun(db, {
+      automation: AUTOMATION,
+      trigger: 'cron',
+      status: 'error',
+      summary: { error: `Brak zmiennych: ${config.missing.join(', ')}` },
+    });
+    return res.status(500).json({ error: `Brak zmiennych: ${config.missing.join(', ')}` });
   }
 
-  if (!process.env.SLACK_BOT_TOKEN) {
-    return res.status(500).json({ error: 'SLACK_BOT_TOKEN not set' });
-  }
-  if (!LIST_ID || !STATUS_COL || !ASSIGNEE_COL || !TITLE_COL) {
-    return res.status(500).json({ error: 'Slack list config missing (SLACK_LIST_ID, SLACK_*_COL)' });
-  }
-  const force = req.query?.force === '1';
   const week = weekIndexWarsaw();
-  if (!force && week % 2 !== 0) {
+  // ?force=1 pozwala wywolac crona recznie (curl) poza tygodniem wysylki.
+  if (req.query?.force !== '1' && !isSendWeek()) {
+    await recordRun(db, {
+      automation: AUTOMATION,
+      trigger: 'cron',
+      status: 'skipped',
+      summary: { week, reason: 'odd_week' },
+    });
     return res.status(200).json({ skipped: true, reason: `odd week (${week})` });
   }
 
   try {
-    const items = await getAllListItems(LIST_ID);
-    const tasksByUser = groupTasksByUser(items);
-
-    if (Object.keys(tasksByUser).length === 0) {
-      return res
-        .status(200)
-        .json({ sent: 0, message: 'Brak otwartych zadań dla przypisanych użytkowników.' });
-    }
-
-    const results = await sendReminders(tasksByUser);
-    const failed = results.filter((r) => !r.ok).length;
-    return res.status(failed ? 207 : 200).json({ week, sent: results.length - failed, failed, results });
+    const tasksByUser = groupTasksByUser(await getAllListItems(config), config);
+    const results = await sendReminders(config, tasksByUser);
+    const summary = summarize(week, results);
+    await recordRun(db, { automation: AUTOMATION, trigger: 'cron', status: runStatus(results), summary });
+    log.info('slack_reminders.cron', summary);
+    return res.status(summary.failed ? 207 : 200).json({ week, ...summary, results });
   } catch (err) {
-    console.error('Slack reminders error:', err);
+    await recordRun(db, {
+      automation: AUTOMATION,
+      trigger: 'cron',
+      status: 'error',
+      summary: { week, error: err.message },
+    });
+    log.error('slack_reminders.cron', err);
     return res.status(500).json({ error: err.message });
   }
+}
+
+function summarize(week, results) {
+  return {
+    week,
+    sent: results.filter((r) => r.ok).length,
+    failed: results.filter((r) => !r.ok).length,
+    tasks: results.reduce((sum, r) => sum + r.tasks, 0),
+    errors: results.filter((r) => !r.ok).map((r) => ({ userId: r.userId, error: r.error })),
+  };
+}
+
+async function overview(res) {
+  const config = slackConfig();
+  const db = getSupabaseAdmin();
+  const body = {
+    config: { ok: config.missing.length === 0, missing: config.missing, listUrl: config.listUrl ?? null },
+    schedule: {
+      cron: SLACK_CRON_SCHEDULE,
+      sendWeek: isSendWeek(),
+      week: weekIndexWarsaw(),
+      nextRun: nextScheduledSend(),
+    },
+    openStatuses: OPEN_STATUS_LABEL,
+    preview: null,
+    runs: await recentRuns(db, AUTOMATION),
+  };
+  if (!body.config.ok) return res.status(200).json(body);
+
+  try {
+    const tasksByUser = groupTasksByUser(await getAllListItems(config), config);
+    const { names, error: namesError } = await resolveNames(config, Object.keys(tasksByUser));
+    body.preview = {
+      fetchedAt: new Date().toISOString(),
+      namesError,
+      users: Object.entries(tasksByUser)
+        .map(([id, tasks]) => ({
+          id,
+          name: names[id] ?? null,
+          tasks,
+          messages: buildMessages(tasks, config.listUrl),
+        }))
+        .sort((a, b) => (a.name ?? a.id).localeCompare(b.name ?? b.id, 'pl')),
+    };
+  } catch (err) {
+    body.preview = { error: err.code ?? err.message };
+  }
+  return res.status(200).json(body);
+}
+
+async function manualSend(req, res, admin) {
+  const parsed = SendSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ code: 'invalid', error: msg(req, 'invalid') });
+
+  const config = slackConfig();
+  if (config.missing.length) {
+    return res.status(503).json({ code: 'config', error: `Brak zmiennych: ${config.missing.join(', ')}` });
+  }
+
+  const db = getSupabaseAdmin();
+  if (!parsed.data.repeat) {
+    const last = (await recentRuns(db, AUTOMATION, 1))?.[0];
+    if (last?.summary?.sent > 0 && Date.now() - Date.parse(last.started_at) < REPEAT_GUARD_MS) {
+      return res.status(409).json({ code: 'recent_run', run: last });
+    }
+  }
+
+  const all = groupTasksByUser(await getAllListItems(config), config);
+  const wanted = parsed.data.userIds ? new Set(parsed.data.userIds) : null;
+  const tasksByUser = Object.fromEntries(Object.entries(all).filter(([id]) => !wanted || wanted.has(id)));
+  if (!Object.keys(tasksByUser).length) {
+    return res.status(409).json({ code: 'no_recipients', error: 'Brak odbiorców z otwartymi zadaniami.' });
+  }
+
+  const results = await sendReminders(config, tasksByUser);
+  const summary = { ...summarize(weekIndexWarsaw(), results), selected: Boolean(wanted) };
+  await recordRun(db, {
+    automation: AUTOMATION,
+    trigger: 'manual',
+    actor_email: admin.email ?? null,
+    status: runStatus(results),
+    summary,
+  });
+  log.info('slack_reminders.manual', { ...summary, by: redact(admin.email) });
+  return res.status(summary.failed ? 207 : 200).json({ ...summary, results });
 }

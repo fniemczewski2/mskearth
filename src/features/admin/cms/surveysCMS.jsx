@@ -12,8 +12,46 @@ import {
   updateSurvey,
 } from '../../survey/db/surveys.js';
 import { formatDay, generateSlots, surveyUrl } from '../../survey/slots.js';
+import {
+  BODY_MAX_LENGTH,
+  MAX_DAYS_BEFORE,
+  SUBJECT_MAX_LENGTH,
+  normalizeEmailSettings,
+} from '../../survey/emailTemplates.js';
+import SurveyEmailSettings from './surveyEmailSettings.jsx';
 
-const emptySurvey = { title: '', description: '', capacity: 1, max_slots_per_user: 1 };
+const emptySurvey = {
+  title: '',
+  description: '',
+  capacity: 1,
+  max_slots_per_user: 1,
+  email_settings: normalizeEmailSettings(null),
+};
+
+/** Blad walidacji ustawien e-maili albo null. */
+function emailSettingsError(settings) {
+  const templates = [
+    ['Potwierdzenie', settings.confirmation],
+    ['Anulowanie', settings.cancellation],
+    ...settings.reminders.map((r, i) => [`Przypomnienie ${i + 1}`, r]),
+  ];
+  for (const [label, t] of templates) {
+    if (!t.enabled) continue;
+    if (!t.subject.trim() || !t.body.trim())
+      return `${label}: uzupełnij temat i treść albo wyłącz wiadomość.`;
+    if (t.subject.length > SUBJECT_MAX_LENGTH || t.body.length > BODY_MAX_LENGTH)
+      return `${label}: tekst jest za długi.`;
+  }
+  for (const [i, r] of settings.reminders.entries()) {
+    const days = Number(r.daysBefore);
+    if (!Number.isInteger(days) || days < 0 || days > MAX_DAYS_BEFORE) {
+      return `Przypomnienie ${i + 1}: liczba dni musi być od 0 do ${MAX_DAYS_BEFORE}.`;
+    }
+  }
+  const days = settings.reminders.filter((r) => r.enabled).map((r) => Number(r.daysBefore));
+  if (new Set(days).size !== days.length) return 'Dwa przypomnienia mają ten sam termin wysyłki.';
+  return null;
+}
 const emptyWindow = { date: '', start: '12:00', end: '16:00', mode: 'full', slotMinutes: 60 };
 const WINDOW_ERRORS = {
   date: 'Wybierz datę.',
@@ -156,6 +194,7 @@ function Editor({ survey, onBack, onChanged }) {
           description: survey.description ?? '',
           capacity: survey.capacity,
           max_slots_per_user: survey.max_slots_per_user,
+          email_settings: normalizeEmailSettings(survey.email_settings),
         }
       : emptySurvey
   );
@@ -183,6 +222,10 @@ function Editor({ survey, onBack, onChanged }) {
     description: form.description.trim() || null,
     capacity: Number(form.capacity),
     max_slots_per_user: Number(form.max_slots_per_user),
+    email_settings: {
+      ...form.email_settings,
+      reminders: form.email_settings.reminders.map((r) => ({ ...r, daysBefore: Number(r.daysBefore) })),
+    },
   });
 
   const run = async (fn) => {
@@ -191,7 +234,12 @@ function Editor({ survey, onBack, onChanged }) {
     try {
       await fn();
     } catch (e) {
-      setErr(e?.message || String(e));
+      const message = e?.message || String(e);
+      setErr(
+        /email_settings/.test(message)
+          ? 'Brak kolumny email_settings w bazie. Uruchom migrację 20261122120000_survey_emails.sql.'
+          : message
+      );
     } finally {
       setBusy(false);
     }
@@ -201,6 +249,8 @@ function Editor({ survey, onBack, onChanged }) {
     e.preventDefault();
     if (!form.title.trim()) return setErr('Podaj tytuł ankiety.');
     if (isNew && pending.length === 0) return setErr('Dodaj co najmniej jeden termin dostępności.');
+    const emailError = emailSettingsError(form.email_settings);
+    if (emailError) return setErr(emailError);
     run(async () => {
       if (isNew) {
         const created = await createSurvey(fields());
@@ -349,6 +399,11 @@ function Editor({ survey, onBack, onChanged }) {
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
             />
           </label>
+          <SurveyEmailSettings
+            value={form.email_settings}
+            title={form.title}
+            onChange={(email_settings) => setForm((f) => ({ ...f, email_settings }))}
+          />
           <div className="cms-formActions">
             <button className="cms-btnPrimary" type="submit" disabled={busy}>
               {isNew ? 'Utwórz ankietę' : 'Zapisz zmiany'}

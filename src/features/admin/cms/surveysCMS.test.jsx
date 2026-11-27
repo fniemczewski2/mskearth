@@ -59,6 +59,10 @@ describe('SurveysCMS', () => {
       description: null,
       capacity: 2,
       max_slots_per_user: 2,
+      email_settings: expect.objectContaining({
+        confirmation: expect.objectContaining({ enabled: true }),
+        reminders: [expect.objectContaining({ daysBefore: 1 })],
+      }),
     });
     expect(db.addWindow).toHaveBeenCalledTimes(1);
     const [id, win, slots] = db.addWindow.mock.calls[0];

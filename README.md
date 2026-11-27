@@ -65,7 +65,8 @@ Pełna lista w `.env.example`.
 | `STRIPE_PORTAL_CONFIGURATION_ID` | Opcjonalna konfiguracja portalu (`bpc_...`); pusta = domyślna z panelu Stripe. |
 | `CONTACT_RECIPIENT` | Adresat wiadomości z formularza kontaktowego. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Limit zapytań wspólny dla wszystkich instancji funkcji. Bez nich limit działa tylko w pamięci jednej instancji. |
-| `CRON_SECRET` i `SLACK_*` | Przypomnienia Slack (`api/slack-reminders.js`, cron w `vercel.json`: poniedziałki 10:00 UTC, co drugi tydzień). |
+| `SURVEY_LINK_SECRET` | Klucz podpisu linków do zmiany rezerwacji w ankietach (losowy ciąg, min. 32 znaki). Bez niego klucz jest wyprowadzany z klucza secret Supabase; rotacja tego klucza unieważni wtedy wysłane linki. |
+| `CRON_SECRET` i `SLACK_*` | Przypomnienia Slack (`api/slack-reminders.js`, cron w `vercel.json`: poniedziałki 10:00 UTC, co drugi tydzień). `CRON_SECRET` chroni też `api/survey-reminders.js`. |
 
 Sitemapa generowana po buildzie (`scripts/generate-sitemap.mjs`) potrzebuje tylko `SUPABASE_URL` i `SUPABASE_PUBLISHABLE_KEY` (starsze nazwy `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` i `SUPABASE_ANON_KEY` też działają). Bez nich artykuły nie trafią do sitemapy.
 
@@ -135,7 +136,30 @@ W panelu (`/admin` → zakładka **Ankiety**) tworzysz ankietę: tytuł, liczba 
 - Strona publiczna czyta dane przez funkcję `get_survey_public` (liczniki wolnych miejsc, bez adresów e-mail).
 - Zapis idzie przez `POST /api/survey-book` (zod, limit 10 prób/h z IP, honeypot, Cloudflare Turnstile, wymagana zgoda RODO), który wywołuje funkcję `book_survey_slots` kluczem `service_role`. Funkcja blokuje wiersze slotów, więc limit miejsc, limit slotów na osobę i brak dubli (ten sam e-mail na ten sam slot) są egzekwowane atomowo. Pełny slot znika dla kolejnych osób.
 - Przy każdym zapisie zapisywane są data zgody i wersja treści zgody (`SURVEY_CONSENT_VERSION` w `api/_lib/config.js`). Zmieniając treść zgody w `public/locales/*.json`, zwiększ wersję.
+- **E-maile:** osoba zapisana dostaje potwierdzenie z linkiem do samodzielnej zmiany terminów lub rezygnacji, potwierdzenie anulowania i przypomnienia. Treść i terminy wysyłki ustawiasz w panelu przy ankiecie (sekcja „Powiadomienia e-mail”, kolumna `surveys.email_settings`). Znaczniki: `{imie}`, `{tytul}`, `{data}`, `{godzina}`, `{terminy}`, `{link}`. Wysyłka idzie przez Gmail API (te same zmienne co formularz kontaktowy).
+- **Przypomnienia** wysyła `api/survey-reminders.js` (Vercel Cron, codziennie o 7:00 UTC, czyli 8:00 zimą i 9:00 latem). Termin podaje się w dniach przed terminem (0 = w dniu terminu). Na planie Hobby cron działa raz dziennie, więc dokładniejsze terminy (np. godzinę przed) wymagają planu Pro. Każde przypomnienie idzie raz (`survey_email_sends`); gdy należnych jest kilka naraz, wysyłane jest tylko najbliższe terminowi.
+- **Link do zmiany rezerwacji** (`/pl/ankieta/<slug>/rezerwacja#t=...`) zawiera identyfikator zapisu podpisany HMAC kluczem `SURVEY_LINK_SECRET`. Token nie jest zapisany w bazie. Zmiana klucza unieważnia wszystkie wysłane linki. Zmiana terminów działa w jednej transakcji (`update_survey_booking`), z tymi samymi limitami co zapis; terminów, które już się rozpoczęły, nie da się zmienić.
+- Migracja `20261122120000_survey_emails.sql` dodaje kolumny `surveys.email_settings` i `survey_bookings.manage_id`, tabelę `survey_email_sends` i funkcję `update_survey_booking`. Zapisy sprzed migracji dostają `manage_id` (jeden na ankietę i adres e-mail), więc też otrzymają przypomnienia.
 - W panelu można podejrzeć zapisy, usunąć zapis, zamknąć ankietę i pobrać zapisy jako CSV. Usunięcie ankiety kasuje też wszystkie zapisy (dane osobowe). Pamiętaj o usuwaniu starych ankiet zgodnie z polityką prywatności.
+
+## Przypomnienia Slack o zadaniach
+
+`api/slack-reminders.js` przypomina członkom zespołu o ich otwartych zadaniach z listy w Slack Lists.
+
+1. **Odczyt listy:** bot pobiera wszystkie pozycje listy `SLACK_LIST_ID` (po 100 na stronę).
+2. **Wybór zadań:** liczą się zadania, których status (kolumna `SLACK_STATUS_COL`) to jedna z trzech opcji otwartych: Do zrobienia, W trakcie, Zawieszone (identyfikatory opcji w `OPEN_STATUS_VALUES`, `api/_lib/slackReminders.js`), i które mają przypisaną osobę (`SLACK_ASSIGNEE_COL`). Tytuł bierze z `SLACK_TITLE_COL`.
+3. **Grupowanie:** zadania są grupowane według osób; zadanie przypisane kilku osobom trafia do każdej z nich. Osoby bez otwartych zadań nic nie dostają.
+4. **Wysyłka:** każda osoba dostaje od bota prywatną wiadomość z linkiem do listy (`SLACK_LIST_URL`), a w wątku pod nią listę swoich zadań.
+
+Uruchomienia:
+
+- **Automatycznie:** Vercel Cron wywołuje funkcję w poniedziałki o 10:00 UTC (11:00 zimą, 12:00 latem), a funkcja wysyła tylko w tygodniach o parzystym numerze liczonym od 8 stycznia 2024, czyli co drugi tydzień. Wywołanie wymaga nagłówka z `CRON_SECRET`. Na planie Hobby godzina może się przesunąć w obrębie godziny.
+- **Ręcznie z panelu** (`/admin/automatyzacje`, tylko administratorzy): podgląd stanu konfiguracji, tygodnia i następnej automatycznej wysyłki, lista odbiorców z zadaniami i dokładną treścią wiadomości, wysyłka od razu do wszystkich albo zaznaczonych osób oraz historia przebiegów. Ręczna wysyłka nie zależy od tygodnia i nie zmienia harmonogramu. Druga wysyłka w ciągu 10 minut wymaga dodatkowego potwierdzenia.
+- **Ręcznie z terminala:** `curl -H "Authorization: Bearer $CRON_SECRET" "https://msk.earth/api/slack-reminders?force=1"` wysyła wszystkim, pomijając filtr tygodnia.
+
+Uprawnienia bota: `lists:read` i `chat:write` (jeśli Slack odrzuci wiadomość prywatną, dodaj `im:write`), opcjonalnie `users:read` (imiona w panelu; bez niego panel pokazuje identyfikatory Slack). Historia przebiegów jest w tabeli `automation_runs` (migracja `20261127120000_automation_runs.sql`); zapisuje liczby osób i zadań, bez treści zadań. Panel korzysta z limitu zapytań fail-closed, więc wymaga działającego Upstash Redis.
+
+`scripts/tasks-reminder.py` to starsza wersja tej samej automatyzacji uruchamiana ręcznie na własnym komputerze; nie jest używana przez serwis.
 
 ## Struktura
 
@@ -147,9 +171,10 @@ api/              funkcje serverless + wspólne moduły w _lib/
   finance                                   panel finansów dla administratorów
   newsletter-subscribe                      zapis do GetResponse
   contact                                   formularz kontaktowy (Gmail API)
-  survey-book                               zapis na terminy ankiety
+  survey-book                               zapis na terminy ankiety i samodzielna zmiana rezerwacji
+  survey-reminders                          przypomnienia o terminach ankiet (cron)
   page-meta                                 tytuł, opis i Open Graph dla robotów bez JavaScriptu
-  slack-reminders                           przypomnienia o zadaniach (cron)
+  slack-reminders                           przypomnienia o zadaniach Slack (cron i panel /admin/automatyzacje)
 embed/            strony osadzeń dla partnerów
 src/app/          punkt wejścia, routing (App.jsx, RootRouter.jsx)
 src/features/     jeden folder na widok/funkcję; zapytania do bazy w podfolderach db/

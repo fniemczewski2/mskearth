@@ -35,6 +35,7 @@ export default function SurveyPage() {
   const [status, setStatus] = useState('idle'); // idle | loading | ok | error
   const [message, setMessage] = useState('');
   const [booked, setBooked] = useState([]);
+  const [emailSent, setEmailSent] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -139,6 +140,7 @@ export default function SurveyPage() {
         throw err;
       }
       setBooked(survey.slots.filter((x) => selected.has(x.id)));
+      setEmailSent(Boolean(body.emailSent));
       setStatus('ok');
       setSelected(new Set());
     } catch (err) {
@@ -218,7 +220,12 @@ export default function SurveyPage() {
               </li>
             ))}
           </ul>
-          <p className="agreement">{s.thanksNote}</p>
+          <p className="agreement">
+            {emailSent
+              ? s.thanksEmail ||
+                'Wysłaliśmy potwierdzenie na Twój adres e-mail. Znajdziesz w nim link do zmiany terminu lub rezygnacji.'
+              : s.thanksNote}
+          </p>
         </div>
       </main>
     );
