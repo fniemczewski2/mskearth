@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 
 import { supabase, checkIsAdmin } from '../../services/supabaseClient.js';
 import SignInForm from './login.jsx';
-import { DOMAIN_ERROR, isAllowedAdminEmail, isGoogleSession } from './allowedDomains.js';
+import { DOMAIN_ERROR, GOOGLE_ONLY_ERROR, isAllowedAdminEmail, isGoogleSession } from './allowedDomains.js';
 
 export default function RequireAdmin({ children }) {
   const [state, setState] = useState({ status: 'loading', isAdmin: false, error: '' });
@@ -20,9 +20,11 @@ export default function RequireAdmin({ children }) {
         if (active) setState((s) => ({ status: 'anon', isAdmin: false, error: s.error ?? '' }));
         return;
       }
-      // Google: wpuszczamy tylko konta z domen organizacji (serwer blokuje to tez hookiem w Supabase).
-      if (isGoogleSession(session) && !isAllowedAdminEmail(session.user?.email)) {
-        if (active) setState({ status: 'anon', isAdmin: false, error: DOMAIN_ERROR });
+      // Panel wpuszcza tylko sesje Google z domen organizacji (serwer: hook Supabase i api/_lib/adminAuth.js).
+      const google = isGoogleSession(session);
+      if (!google || !isAllowedAdminEmail(session.user?.email)) {
+        const error = google ? DOMAIN_ERROR : GOOGLE_ONLY_ERROR;
+        if (active) setState({ status: 'anon', isAdmin: false, error });
         if (!signingOut) {
           signingOut = true;
           await supabase.auth.signOut();

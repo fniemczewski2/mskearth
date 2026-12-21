@@ -1,22 +1,30 @@
 import { supabase, toPublicUrl } from '../../../services/supabaseClient.js';
-import { ADMIN_PAGE_SIZE, NEWS_PAGE_SIZE } from '../../../shared/config/site.js';
+import { ADMIN_PAGE_SIZE, NEWS_PAGE_SIZE, STORAGE_BUCKET } from '../../../shared/config/site.js';
+import { articleFilePaths, normalizeMeta } from '../../admin/cms/articles/articleImages.js';
 
 const PUBLIC_COLUMNS = `
   id, title, subtitle, content,
   titleen, subtitleen, contenten,
-  imgurl, imgalt, author, created, published,
+  imgurl, imgalt, imgmeta, author, created, published,
   sourcelink, sourcetext, pinned
 `;
 
-const ADMIN_COLUMNS = `${PUBLIC_COLUMNS}, accepted`;
+const ADMIN_COLUMNS = `${PUBLIC_COLUMNS}, accepted, updated`;
 
 function mapArticleRow(a) {
   if (!a) return null;
   const paths = Array.isArray(a.imgurl) ? a.imgurl : a.imgurl ? [a.imgurl] : [];
+  const meta = Array.isArray(a.imgmeta) ? a.imgmeta : [];
+  const urls = paths.map((p) => toPublicUrl(p));
   return {
     ...a,
     imgPaths: paths,
-    imgurl: paths.map((p) => toPublicUrl(p)).filter(Boolean),
+    imgurl: urls.filter(Boolean),
+    imgmeta: paths.map((_, i) => normalizeMeta(meta[i], a.imgalt)),
+    // Obrazy do wyswietlenia: adres i metadane w tej samej kolejnosci.
+    images: paths
+      .map((_, i) => ({ url: urls[i], ...normalizeMeta(meta[i], a.imgalt) }))
+      .filter((img) => img.url),
   };
 }
 
@@ -24,7 +32,9 @@ function mapArticleRow(a) {
 export async function fetchPublishedArticles({ limit = NEWS_PAGE_SIZE, offset = 0 } = {}) {
   const { data, error } = await supabase
     .from('articles')
-    .select('id, title, subtitle, content, titleen, subtitleen, contenten, imgurl, imgalt, published, pinned')
+    .select(
+      'id, title, subtitle, content, titleen, subtitleen, contenten, imgurl, imgalt, imgmeta, published, pinned'
+    )
     .eq('accepted', true)
     .not('published', 'is', null)
     .lte('published', new Date().toISOString())
@@ -62,19 +72,47 @@ export async function fetchArticles({ limit = ADMIN_PAGE_SIZE, offset = 0 } = {}
   return (data ?? []).map(mapArticleRow);
 }
 
+export class ArticleConflictError extends Error {
+  constructor() {
+    super(
+      'Ktoś zmienił ten artykuł po otwarciu go do edycji. Twoje zmiany są w szkicu tej przeglądarki: ' +
+        'odśwież listę, otwórz artykuł ponownie i przywróć szkic albo przenieś zmiany ręcznie.'
+    );
+    this.name = 'ArticleConflictError';
+  }
+}
+
 export async function createArticle(payload) {
-  const { error } = await supabase.from('articles').insert(payload);
+  const { data, error } = await supabase.from('articles').insert(payload).select('id, updated').single();
   if (error) throw error;
+  return data;
 }
 
-export async function updateArticle(id, payload) {
-  const { error } = await supabase.from('articles').update(payload).eq('id', id);
+/**
+ * Zapis z kontrola konfliktu: aktualizuje wiersz tylko wtedy, gdy kolumna `updated`
+ * ma nadal wartosc z chwili otwarcia formularza.
+ */
+export async function updateArticle(id, payload, expectedUpdated) {
+  let query = supabase.from('articles').update(payload).eq('id', id);
+  query = expectedUpdated ? query.eq('updated', expectedUpdated) : query;
+  const { data, error } = await query.select('id, updated');
   if (error) throw error;
+  if (!data?.length) throw new ArticleConflictError();
+  return data[0];
 }
 
-export async function deleteArticle(id) {
+/** Usuwa pliki artykulow ze Storage (tylko katalog articles/). Bledy nie przerywaja zapisu. */
+export async function removeArticleFiles(paths) {
+  const list = articleFilePaths(paths);
+  if (!list.length) return { removed: 0, error: null };
+  const { data, error } = await supabase.storage.from(STORAGE_BUCKET).remove(list);
+  return { removed: data?.length ?? 0, error };
+}
+
+export async function deleteArticle(id, paths = []) {
   const { error } = await supabase.from('articles').delete().eq('id', id);
   if (error) throw error;
+  return removeArticleFiles(paths);
 }
 
 /**
@@ -87,10 +125,11 @@ async function toggleFlag(id, column, current) {
     .update({ [column]: !current })
     .eq('id', id)
     .eq(column, Boolean(current))
-    .select('id');
+    .select('id, updated, accepted, pinned');
   if (error) throw error;
   if (!data?.length)
     throw new Error('Artykuł został w międzyczasie zmieniony. Odśwież listę i spróbuj ponownie.');
+  return data[0];
 }
 
 export const toggleAccept = (id, current) => toggleFlag(id, 'accepted', current);

@@ -59,7 +59,7 @@ Pełna lista w `.env.example`.
 | Zmienna | Do czego |
 |---|---|
 | `VITE_GA_MEASUREMENT_ID` | Google Analytics 4. Skrypt ładuje się dopiero po zgodzie w banerze cookies. Puste = brak analityki, baner jest samą informacją. |
-| `VITE_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile w formularzach. Klucz witryny jest publiczny, sekret zostaje na serwerze (`api/_lib/captcha.js`). Bez pary kluczy captcha jest wyłączona. Żeby chronić też logowanie do panelu, włącz Turnstile w Supabase (Authentication → Attack Protection) z tym samym sekretem. |
+| `VITE_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile w formularzach. Klucz witryny jest publiczny, sekret zostaje na serwerze (`api/_lib/captcha.js`). Bez pary kluczy captcha jest wyłączona. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` | Wysyłka formularza kontaktowego przez Gmail API (zakres `gmail.send`) z konta, dla którego wystawiono token. |
 | `VITE_STRIPE_PORTAL_LOGIN_URL` | Opcjonalny link logowania do portalu klienta Stripe (tylko adresy `https://billing.stripe.com`). Pokazywany na stronie `/subskrypcja`; bez niego strona podaje adres e-mail fundacji. |
 | `STRIPE_PORTAL_CONFIGURATION_ID` | Opcjonalna konfiguracja portalu (`bpc_...`); pusta = domyślna z panelu Stripe. |
@@ -107,9 +107,19 @@ select id, email from auth.users where email in ('adres@fpmsk.org.pl')
 on conflict (user_id) do nothing;
 ```
 
+### Edytor artykułów
+
+Migracja `20261213120000_articles_editor.sql` **musi być wdrożona przed kodem**: strona aktualności i panel czytają kolumny `imgmeta` i `updated`. Migracja:
+
+- dodaje `articles.imgmeta` (alt PL/EN, podpis PL/EN, „dekoracyjny”, wymiary każdego obrazu w kolejności `imgurl`) i przepisuje do niej dotychczasowy `imgalt`,
+- dodaje `articles.updated` z triggerem; zapis w panelu przechodzi tylko wtedy, gdy nikt nie zmienił artykułu po jego otwarciu,
+- pozwala administratorom usuwać pliki z katalogu `articles/` bucketu `mskearth` (sprzątanie po usunięciu obrazu lub artykułu).
+
+W panelu: edytor Tiptap (akapit, H3–H5, pogrubienie, link, linia pozioma, widok HTML), osobny alt i podpis każdego obrazu, kolejność przyciskami (pierwszy obraz = okładka), kadrowanie (react-easy-crop), zmniejszanie do 2000 px i WebP przed wysłaniem, wysyłka plików dopiero przy zapisie, planowanie publikacji, podgląd i szkic w `localStorage` (`msk-article-draft:<id>`, usuwany po 30 dniach). Edytor i kadrowanie ładują się osobno, tylko w panelu.
+
 ### Logowanie do panelu przez Google
 
-Panel (`/admin`) ma przycisk „Zaloguj przez Google”. Przez Google wejdą tylko konta z domen **@msk.earth** i **@fpmsk.org.pl** - sprawdza to przeglądarka (`src/features/admin/allowedDomains.js`) i serwer (hook Supabase `public.hook_admin_google_domains`). Każde konto Google z tych domen **automatycznie dostaje uprawnienia administratora** - trigger w bazie dopisuje je do tabeli `admins` przy pierwszym logowaniu przez Google. Konta logujące się hasłem nadal trzeba dopisać ręcznie. Gdy ktoś odchodzi z organizacji, wyłącz jego konto w Google Workspace i usuń wiersz z `admins`.
+Panel (`/admin`) ma przycisk „Zaloguj przez Google”. Przez Google wejdą tylko konta z domen **@msk.earth** i **@fpmsk.org.pl** - sprawdza to przeglądarka (`src/features/admin/allowedDomains.js`) i serwer (hook Supabase `public.hook_admin_google_domains`). Każde konto Google z tych domen **automatycznie dostaje uprawnienia administratora** - trigger w bazie dopisuje je do tabeli `admins` przy pierwszym logowaniu przez Google. Logowanie hasłem jest wyłączone: formularz go nie ma, a `api/_lib/adminAuth.js` i panel odrzucają sesje bez `amr: oauth`. Wyłącz też dostawcę Email w Supabase (Authentication → Sign In / Providers → Email), żeby API Supabase Auth nie przyjmowało haseł. Gdy ktoś odchodzi z organizacji, wyłącz jego konto w Google Workspace i usuń wiersz z `admins`.
 
 Jednorazowa konfiguracja:
 
@@ -159,7 +169,6 @@ Uruchomienia:
 
 Uprawnienia bota: `lists:read` i `chat:write` (jeśli Slack odrzuci wiadomość prywatną, dodaj `im:write`), opcjonalnie `users:read` (imiona w panelu; bez niego panel pokazuje identyfikatory Slack). Historia przebiegów jest w tabeli `automation_runs` (migracja `20261127120000_automation_runs.sql`); zapisuje liczby osób i zadań, bez treści zadań. Panel korzysta z limitu zapytań fail-closed, więc wymaga działającego Upstash Redis.
 
-`scripts/tasks-reminder.py` to starsza wersja tej samej automatyzacji uruchamiana ręcznie na własnym komputerze; nie jest używana przez serwis.
 
 ## Struktura
 

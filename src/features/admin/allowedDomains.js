@@ -15,6 +15,7 @@ export function isAllowedAdminEmail(email) {
 }
 
 function jwtClaims(token) {
+  if (typeof token !== 'string') return null;
   try {
     const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     return JSON.parse(atob(part.padEnd(part.length + ((4 - (part.length % 4)) % 4), '=')));
@@ -29,10 +30,16 @@ function jwtClaims(token) {
  */
 export function isGoogleSession(session) {
   if (!session?.user) return false;
-  const amr = jwtClaims(session.access_token ?? '')?.amr;
-  if (Array.isArray(amr) && amr.some((m) => m?.method === 'oauth')) return true;
-  return session.user.app_metadata?.provider === 'google';
+  return isOAuthToken(session.access_token ?? '');
+}
+
+/** Czy token Supabase pochodzi z logowania OAuth (claim amr zawiera method "oauth"). */
+export function isOAuthToken(token) {
+  const amr = jwtClaims(token)?.amr;
+  return Array.isArray(amr) && amr.some((m) => m?.method === 'oauth');
 }
 
 export const DOMAIN_ERROR =
   'Logowanie przez Google jest dostępne tylko dla kont w domenach @msk.earth i @fpmsk.org.pl.';
+
+export const GOOGLE_ONLY_ERROR = 'Do panelu można zalogować się wyłącznie przez Google.';

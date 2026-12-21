@@ -3,10 +3,11 @@ import { Link, useParams } from 'react-router-dom';
 
 import Seo from '../../shared/components/Seo.jsx';
 import { sanitizeArticle } from '../../shared/lib/sanitize.js';
-import { format, useTranslations } from '../../shared/i18n/useTranslations.js';
+import { useTranslations } from '../../shared/i18n/useTranslations.js';
 import { FOUNDATION_NAME, INTL_LOCALE, LANGS, ORG_NAME, SITE_URL } from '../../shared/config/site.js';
 import { safeHref } from '../../shared/lib/safeHref.js';
 import { getPublishedArticleById } from './db/article.js';
+import { imageText } from './imageText.js';
 import Loader from '../../shared/components/Loader.jsx';
 
 const FIELDS = {
@@ -148,12 +149,26 @@ export default function ArticlePage() {
     },
   };
 
-  const imageAlt = (i) => {
-    const base = article.imgalt || title;
-    return manyImages
-      ? `${base} - ${format(a.imageOf ?? 'obraz {n} z {total}', { n: i + 1, total: imgs.length })}`
-      : base;
-  };
+  // Kazdy obraz ma wlasny alt (pusty dla dekoracyjnych) i opcjonalny podpis.
+  const texts = imgs.map((_, i) => imageText(article.images?.[i], lang));
+  const renderImage = (i) => (
+    <figure key={i}>
+      <img
+        className="singleNewsImg"
+        src={imgs[i]}
+        alt={texts[i].alt}
+        lang={texts[i].altLang}
+        width={texts[i].width}
+        height={texts[i].height}
+        decoding="async"
+      />
+      {texts[i].caption && (
+        <figcaption className="singleNewsCaption" lang={texts[i].captionLang}>
+          {texts[i].caption}
+        </figcaption>
+      )}
+    </figure>
+  );
 
   const handlePrevImage = () => setCurrentImageIndex((i) => (i > 0 ? i - 1 : imgs.length - 1));
   const handleNextImage = () => setCurrentImageIndex((i) => (i < imgs.length - 1 ? i + 1 : 0));
@@ -196,9 +211,7 @@ export default function ArticlePage() {
         {imgs.length > 0 && (
           <div className="newsImages">
             {!manyImages ? (
-              <figure>
-                <img className="singleNewsImg" src={imgs[0]} alt={imageAlt(0)} decoding="async" />
-              </figure>
+              renderImage(0)
             ) : (
               <div
                 className="image-carousel"
@@ -214,12 +227,7 @@ export default function ArticlePage() {
                   <i className="bi bi-arrow-left-short" aria-hidden="true" />
                 </button>
 
-                <img
-                  className="singleNewsImg"
-                  src={imgs[currentImageIndex]}
-                  alt={imageAlt(currentImageIndex)}
-                  decoding="async"
-                />
+                {renderImage(currentImageIndex)}
 
                 <button
                   className="carousel-button next"

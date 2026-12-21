@@ -449,21 +449,6 @@ main > section {
   inline-size: min(420px, 100%);
 }
 
-.adminPanel .loginBox {
-  background: var(--field-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  color: var(--ink);
-  inline-size: 100%;
-  min-height: 46px;
-  padding: 10px 14px;
-}
-.adminPanel .loginBox:focus-visible {
-  border-color: var(--green);
-  outline: 3px solid var(--purple);
-  outline-offset: 2px;
-}
-
 .adminPanel .loginBtn {
   background-image: linear-gradient(135deg, var(--purple) 0%, var(--purple-deep) 100%);
   color: var(--on-dark);

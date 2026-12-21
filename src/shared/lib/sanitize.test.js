@@ -13,6 +13,11 @@ describe('sanitizeArticle', () => {
     expect(sanitizeArticle(html)).toBe(html);
   });
 
+  it('keeps headings h3-h5 and horizontal rules from the editor', () => {
+    const html = '<h3>A</h3><h4>B</h4><h5>C</h5><hr><p><strong>D</strong></p>';
+    expect(sanitizeArticle(html)).toBe(html);
+  });
+
   it('strips script tags and their contents', () => {
     const result = sanitizeArticle('<p>Hi</p><script>alert(1)</script>');
     expect(result).not.toContain('<script');

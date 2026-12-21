@@ -70,6 +70,11 @@ async function uploadOne(file, { bucket, prefix, kind }) {
   return path;
 }
 
+/** Wysyla jeden plik po walidacji typu i sygnatury. Zwraca sciezke w buckecie. */
+export function uploadFile(file, { bucket = STORAGE_BUCKET, prefix = '', kind = 'image' } = {}) {
+  return uploadOne(file, { bucket, prefix, kind });
+}
+
 export default function useUploadFiles(defaultBucket = STORAGE_BUCKET) {
   const [fileIds, setFileIds] = useState([]);
   const [uploadProgress, setUploadProgress] = useState({});

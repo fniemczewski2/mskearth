@@ -21,6 +21,12 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.bi-arrow-clockwise::before {
+  content: '\f116';
+}
+.bi-arrow-counterclockwise::before {
+  content: '\f117';
+}
 .bi-arrow-down::before {
   content: '\f128';
 }
@@ -54,6 +60,12 @@
 .bi-chevron-double-down::before {
   content: '\f27e';
 }
+.bi-code-slash::before {
+  content: '\f2c6';
+}
+.bi-crop::before {
+  content: '\f2dd';
+}
 .bi-download::before {
   content: '\f30a';
 }
@@ -69,6 +81,12 @@
 .bi-exclamation-triangle::before {
   content: '\f33b';
 }
+.bi-eye::before {
+  content: '\f341';
+}
+.bi-eye-slash::before {
+  content: '\f340';
+}
 .bi-eye-slash-fill::before {
   content: '\f33f';
 }
@@ -81,11 +99,17 @@
 .bi-heart-fill::before {
   content: '\f415';
 }
+.bi-hr::before {
+  content: '\f426';
+}
 .bi-instagram::before {
   content: '\f437';
 }
 .bi-journal-richtext::before {
   content: '\f443';
+}
+.bi-link-45deg::before {
+  content: '\f470';
 }
 .bi-linkedin::before {
   content: '\f472';
@@ -146,6 +170,9 @@
 }
 .bi-twitter-x::before {
   content: '\f8db';
+}
+.bi-type-bold::before {
+  content: '\f5f0';
 }
 .bi-volume-mute::before {
   content: '\f60d';

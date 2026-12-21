@@ -2,7 +2,6 @@
 
 /* Pola formularzy: obramowanie min. 3:1 (WCAG 1.4.11) */
 .formField,
-.loginBox,
 .cms-input,
 .cms-textarea {
   border-color: var(--field-border);

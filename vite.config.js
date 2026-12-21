@@ -32,7 +32,8 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
-          if (/[\\/](react|react-dom|react-router-dom)[\\/]/.test(id)) return 'react';
+          // Zakotwiczone na node_modules/, zeby np. @tiptap/react nie trafial do wspolnego chunku React.
+          if (/node_modules[\\/](react|react-dom|react-router-dom)[\\/]/.test(id)) return 'react';
           if (id.includes('@supabase/supabase-js')) return 'supabase';
           return undefined;
         },

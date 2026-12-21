@@ -39,9 +39,9 @@ describe('isGoogleSession', () => {
     expect(isGoogleSession(pwd)).toBe(false);
   });
 
-  it('rozpoznaje sesje Google', () => {
-    expect(isGoogleSession({ user: { app_metadata: { provider: 'google' } } })).toBe(true);
-    expect(isGoogleSession({ user: { app_metadata: { provider: 'email' } } })).toBe(false);
+  it('nie ufa samemu app_metadata.provider', () => {
+    expect(isGoogleSession({ user: { app_metadata: { provider: 'google' } } })).toBe(false);
+    expect(isGoogleSession({ access_token: 'zly', user: {} })).toBe(false);
     expect(isGoogleSession(null)).toBe(false);
   });
 });

@@ -1,0 +1,304 @@
+/* ==== Panel: edytor artykulow ==== */
+
+/* Style bazowe ProseMirror (Tiptap ma injectCSS: false, bo CSP blokuje wstrzykiwany <style>). */
+.ProseMirror {
+  position: relative;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+}
+.ProseMirror [contenteditable='false'] {
+  white-space: normal;
+}
+.ProseMirror pre {
+  white-space: pre-wrap;
+}
+img.ProseMirror-separator {
+  display: inline !important;
+  border: none !important;
+  margin: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.ProseMirror-gapcursor {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  margin: 0;
+}
+.ProseMirror-gapcursor::after {
+  content: '';
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+  border-top: 1px solid currentColor;
+}
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+.ProseMirror-hideselection * {
+  caret-color: transparent;
+}
+
+.cms-editor {
+  margin-bottom: 12px;
+}
+.cms-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 6px;
+  border: 1px solid var(--field-border, var(--border));
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--surface);
+}
+.cms-toolBtn {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cms-toolBtn:hover:not(:disabled) {
+  border-color: var(--border);
+}
+.cms-toolBtn.is-active {
+  background: var(--green);
+  color: #fff;
+}
+.cms-toolBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cms-toolBtn:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 1px;
+}
+.cms-toolSep {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 4px;
+  background: var(--border);
+}
+
+.cms-editorContent,
+.cms-editorSource {
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  max-height: 70vh;
+  overflow: auto;
+  max-width: none;
+  padding: 10px 12px;
+  border: 1px solid var(--field-border, var(--border));
+  border-radius: 0 0 8px 8px;
+  background: var(--field-bg);
+  color: var(--ink);
+}
+.cms-editorSource {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+.cms-editorContent:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 2px;
+}
+.cms-editorContent h3,
+.cms-editorContent h4,
+.cms-editorContent h5 {
+  margin: 1em 0 0.5em;
+}
+.cms-editorContent a {
+  text-decoration: underline;
+}
+.cms-editorContent > :first-child {
+  margin-top: 0;
+}
+
+.cms-linkForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 6px;
+  border: 1px solid var(--field-border, var(--border));
+  border-bottom: 0;
+  background: var(--surface);
+}
+.cms-linkForm .cms-input {
+  flex: 1 1 260px;
+  width: auto;
+}
+
+.cms-fieldset {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 12px 0;
+  min-width: 0;
+}
+.cms-fieldset > legend {
+  padding: 0 4px;
+}
+.cms-fieldError {
+  color: var(--danger);
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+.cms-notice {
+  border: 1px solid var(--green);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.cms-counter {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cms-counter.is-over {
+  color: var(--danger);
+}
+.cms-inputNarrow {
+  max-width: 260px;
+}
+.cms-radioRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.cms-draftOffer {
+  border: 1px dashed var(--purple);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.cms-draftOffer p {
+  margin: 0 0 8px;
+}
+
+/* Lista obrazow */
+.cms-imageList {
+  list-style: none;
+  margin: 8px 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.cms-imageItem {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.cms-imageThumb {
+  position: relative;
+}
+.cms-imageThumb img {
+  display: block;
+  width: 140px;
+  height: 100px;
+  object-fit: contain;
+  background: var(--field-bg);
+  border-radius: 6px;
+}
+.cms-imageBadge {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cms-imageFields .cms-labelWrap {
+  margin-bottom: 8px;
+}
+.cms-imageActions {
+  display: grid;
+  gap: 6px;
+}
+.cms-imageActions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+@media (max-width: 720px) {
+  .cms-imageItem {
+    grid-template-columns: 1fr;
+  }
+  .cms-imageActions {
+    grid-auto-flow: column;
+    justify-content: start;
+  }
+}
+
+/* Kadrowanie */
+.cms-cropDialog {
+  width: min(900px, 96vw);
+}
+.cms-cropContent {
+  max-width: none;
+}
+.cms-cropArea {
+  position: relative;
+  width: 100%;
+  height: min(60vh, 480px);
+  background: #111;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.cms-cropArea .reactEasyCrop_CropArea:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 2px;
+}
+
+/* Podglad */
+.cms-preview {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+.cms-previewBar {
+  display: flex;
+  white-space: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cms-previewArticle {
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.cms-previewArticle figure {
+  margin: 0 0 12px;
+}
+.cms-previewArticle figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.cms-previewTitle {
+  font-size: 1.6em;
+  font-weight: 700;
+  margin: 0;
+}

@@ -6,6 +6,7 @@ import { useTranslations } from '../../shared/i18n/useTranslations.js';
 import { NEWS_PAGE_SIZE, SITE_URL } from '../../shared/config/site.js';
 import Loader from '../../shared/components/Loader.jsx';
 import { fetchPublishedArticles } from './db/article.js';
+import { imageText } from './imageText.js';
 
 const PREVIEW_LENGTH = 200;
 
@@ -100,7 +101,8 @@ function News() {
                 <img
                   className="newsImg"
                   src={article.imgurl[0]}
-                  alt={article.imgalt || ''}
+                  alt={imageText(article.images?.[0], lang).alt}
+                  lang={imageText(article.images?.[0], lang).altLang}
                   loading="lazy"
                   decoding="async"
                 />

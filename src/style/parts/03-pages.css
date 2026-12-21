@@ -694,6 +694,22 @@ main.news {
   object-fit: cover;
   border-radius: var(--space-1);
 }
+/* Na stronie artykulu obraz zachowuje proporcje nadane kadrowaniem w panelu. */
+.singleNewsImg {
+  aspect-ratio: auto;
+  height: auto;
+  max-height: 80vh;
+  object-fit: contain;
+}
+.newsImages figure {
+  margin: 0;
+  width: 100%;
+}
+.singleNewsCaption {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
 
 .newsText {
   width: 100%;
@@ -795,7 +811,7 @@ main.news {
 
 .carousel-status {
   position: absolute;
-  bottom: 10px;
+  top: 10px;
   right: 10px;
   padding: 2px 8px;
   border-radius: var(--space-1);

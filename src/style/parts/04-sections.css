@@ -121,11 +121,6 @@ input[type='file'] {
   color: var(--light);
 }
 
-.loginBox {
-  min-width: 220px;
-  margin: 0;
-}
-
 .loginBtn,
 .logOutBtn {
   margin: 0;
@@ -463,8 +458,7 @@ footer h2 {
   letter-spacing: 0.01em;
 }
 
-.formField,
-.loginBox {
+.formField {
   background: var(--field-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -479,19 +473,16 @@ footer h2 {
   width: 100%;
 }
 
-.formField::placeholder,
-.loginBox::placeholder {
+.formField::placeholder {
   color: var(--muted);
   opacity: 1;
 }
 
-.formField:hover,
-.loginBox:hover {
+.formField:hover {
   border-color: color-mix(in srgb, var(--green) 45%, var(--border));
 }
 
-.formField:focus-visible,
-.loginBox:focus-visible {
+.formField:focus-visible {
   border-color: var(--green);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent);
 }
@@ -705,7 +696,9 @@ footer h2 {
   max-width: 68ch;
 }
 .article-content h2,
-.article-content h3 {
+.article-content h3,
+.article-content h4,
+.article-content h5 {
   text-align: left;
   text-shadow: none;
 }

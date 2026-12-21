@@ -1,19 +1,9 @@
 /* ==== Panel: logowanie przez Google ==== */
-.loginDivider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 4px 0;
+.loginHint {
+  margin: 0;
   color: var(--muted);
   font-size: var(--step--1);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.loginDivider::before,
-.loginDivider::after {
-  content: '';
-  flex: 1;
-  border-top: 1px solid var(--border);
+  text-align: center;
 }
 button.loginBtn--google,
 button.loginBtn--google:focus {
