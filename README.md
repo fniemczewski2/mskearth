@@ -61,6 +61,7 @@ Pełna lista w `.env.example`.
 | `VITE_GA_MEASUREMENT_ID` | Google Analytics 4. Skrypt ładuje się dopiero po zgodzie w banerze cookies. Puste = brak analityki, baner jest samą informacją. |
 | `VITE_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile w formularzach. Klucz witryny jest publiczny, sekret zostaje na serwerze (`api/_lib/captcha.js`). Bez pary kluczy captcha jest wyłączona. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` | Wysyłka formularza kontaktowego przez Gmail API (zakres `gmail.send`) z konta, dla którego wystawiono token. |
+| `GOOGLE_SURVEY_CLIENT_ID`, `GOOGLE_SURVEY_CLIENT_SECRET`, `GOOGLE_SURVEY_REFRESH_TOKEN` | Opcjonalny osobny klient OAuth do e-maili ankiet (potwierdzenia, przypomnienia, zmiany rezerwacji). Wszystkie trzy albo żadna; bez nich ankiety używają `GOOGLE_*`. |
 | `VITE_STRIPE_PORTAL_LOGIN_URL` | Opcjonalny link logowania do portalu klienta Stripe (tylko adresy `https://billing.stripe.com`). Pokazywany na stronie `/subskrypcja`; bez niego strona podaje adres e-mail fundacji. |
 | `STRIPE_PORTAL_CONFIGURATION_ID` | Opcjonalna konfiguracja portalu (`bpc_...`); pusta = domyślna z panelu Stripe. |
 | `CONTACT_RECIPIENT` | Adresat wiadomości z formularza kontaktowego. |

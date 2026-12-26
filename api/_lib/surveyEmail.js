@@ -102,6 +102,7 @@ export async function loadGroup(db, manageId) {
 export async function sendTemplate(group, template, vars) {
   if (!template?.enabled) return false;
   await sendMail({
+    account: 'survey',
     to: group.email,
     replyTo: process.env.CONTACT_RECIPIENT ?? CONTACT_EMAIL,
     subject: renderTemplate(template.subject, vars),
