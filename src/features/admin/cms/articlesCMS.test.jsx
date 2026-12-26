@@ -18,6 +18,7 @@ vi.mock('../../../services/storage/useUploadFiles.js', () => storage);
 
 const processing = vi.hoisted(() => ({
   prepareUpload: vi.fn(),
+  makeOgImage: vi.fn(),
   processImage: vi.fn(),
   fetchImageBlob: vi.fn(),
 }));
@@ -62,8 +63,16 @@ describe('ArticlesCMS', () => {
     db.updateArticle.mockResolvedValue({ id: 'a1', updated: 'y' });
     db.removeArticleFiles.mockResolvedValue({ removed: 1, error: null });
     storage.assertAllowedFile.mockResolvedValue('jpg');
-    storage.uploadFile.mockResolvedValue('articles/nowy.webp');
+    storage.uploadFile.mockImplementation(async (file) =>
+      file.type === 'image/jpeg' && file.name.startsWith('okladka') ? 'articles/og.jpg' : 'articles/nowy.webp'
+    );
     processing.prepareUpload.mockImplementation(async (file) => ({ file, width: 2000, height: 1125 }));
+    processing.makeOgImage.mockImplementation(async () => ({
+      file: new File(['og'], 'okladka-og.jpg', { type: 'image/jpeg' }),
+      width: 1200,
+      height: 630,
+    }));
+    processing.fetchImageBlob.mockResolvedValue(new Blob(['x'], { type: 'image/webp' }));
     URL.createObjectURL = vi.fn(() => `blob:${Math.random()}`);
     URL.revokeObjectURL = vi.fn();
     globalThis.requestAnimationFrame ??= (cb) => setTimeout(cb, 0);
@@ -85,7 +94,7 @@ describe('ArticlesCMS', () => {
 
     await user.type(screen.getByLabelText('Tytuł *'), 'Nowy wpis');
     await user.upload(screen.getByLabelText(/Dodaj obrazy/), jpeg());
-    expect(await screen.findByText(/okładka/)).toBeInTheDocument();
+    expect(await screen.findByText(/· okładka/)).toBeInTheDocument();
     expect(storage.uploadFile).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Dodaj artykuł' }));
@@ -95,6 +104,7 @@ describe('ArticlesCMS', () => {
     expect(db.createArticle).not.toHaveBeenCalled();
 
     await user.type(alt, 'Uczestnicy marszu z transparentami');
+    await user.type(screen.getByLabelText('Słowa kluczowe'), 'klimat, Poznań, klimat, #strajk');
     await user.type(screen.getByLabelText('Podpis pod zdjęciem (PL, opcjonalnie)'), 'Fot. MSK');
     await user.click(screen.getByRole('button', { name: 'Dodaj artykuł' }));
 
@@ -109,6 +119,10 @@ describe('ArticlesCMS', () => {
     });
     expect(payload.imgmeta[0]).toMatchObject({ caption: 'Fot. MSK', width: 2000, height: 1125 });
     expect(payload).not.toHaveProperty('titleua');
+    expect(payload.keywords).toEqual(['klimat', 'Poznań', 'strajk']);
+    expect(payload.keywordsen).toEqual([]);
+    expect(payload.ogimage).toBe('articles/og.jpg');
+    expect(processing.makeOgImage).toHaveBeenCalledTimes(1);
   });
 
   it('zmienia kolejnosc, usuwa obraz i kasuje jego plik po zapisie z kontrola konfliktu', async () => {
@@ -131,11 +145,55 @@ describe('ArticlesCMS', () => {
     expect(payload.imgmeta).toEqual([
       { alt: 'Drugi', alten: '', caption: '', captionen: '', decorative: false, width: 800, height: 600 },
     ]);
-    expect(storage.uploadFile).not.toHaveBeenCalled();
+    // Okladka sie zmienila, wiec powstaje nowy plik do podgladow linkow (z zapisanego obrazu).
+    expect(processing.fetchImageBlob).toHaveBeenCalledWith('https://x.supabase.co/b.webp');
+    expect(payload.ogimage).toBe('articles/og.jpg');
     expect(db.removeArticleFiles).toHaveBeenCalledWith(['articles/a.webp']);
   });
 
-  it('pokazuje konflikt zapisu i nie kasuje plikow', async () => {
+  it('nie tworzy okladki ponownie, gdy pierwszy obraz sie nie zmienil', async () => {
+    db.fetchArticles.mockResolvedValue([{ ...existing, ogimagePath: 'articles/og-stary.jpg' }]);
+    const user = userEvent.setup();
+    render(<ArticlesCMS />);
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Marsz' }));
+    await user.click(screen.getByRole('button', { name: 'Usuń obraz 2' }));
+    await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
+
+    await waitFor(() => expect(db.updateArticle).toHaveBeenCalled());
+    expect(db.updateArticle.mock.calls[0][1].ogimage).toBe('articles/og-stary.jpg');
+    expect(processing.makeOgImage).not.toHaveBeenCalled();
+    expect(db.removeArticleFiles).toHaveBeenCalledWith(['articles/b.webp']);
+  });
+
+  it('usuwa okladke do udostepniania razem z ostatnim obrazem', async () => {
+    db.fetchArticles.mockResolvedValue([{ ...existing, ogimagePath: 'articles/og-stary.jpg' }]);
+    const user = userEvent.setup();
+    render(<ArticlesCMS />);
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Marsz' }));
+    await user.click(screen.getByRole('button', { name: 'Usuń obraz 2' }));
+    await user.click(screen.getByRole('button', { name: 'Usuń obraz 1' }));
+    await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
+
+    await waitFor(() => expect(db.updateArticle).toHaveBeenCalled());
+    expect(db.updateArticle.mock.calls[0][1]).toMatchObject({ imgurl: [], ogimage: null });
+    expect(db.removeArticleFiles).toHaveBeenCalledWith([
+      'articles/a.webp',
+      'articles/b.webp',
+      'articles/og-stary.jpg',
+    ]);
+  });
+
+  it('blokuje zapis przy zbyt wielu slowach kluczowych', async () => {
+    const user = userEvent.setup();
+    render(<ArticlesCMS />);
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Marsz' }));
+    await user.type(screen.getByLabelText('Słowa kluczowe'), 'a,b,c,d,e,f,g,h,i,j,k');
+    await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('maksymalnie 10');
+    expect(db.updateArticle).not.toHaveBeenCalled();
+  });
+
+  it('pokazuje konflikt zapisu i nie kasuje plikow artykulu', async () => {
     db.updateArticle.mockRejectedValue(new Error('Ktoś zmienił ten artykuł'));
     const user = userEvent.setup();
     render(<ArticlesCMS />);
@@ -144,7 +202,9 @@ describe('ArticlesCMS', () => {
     await user.click(screen.getByRole('button', { name: 'Zapisz zmiany' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ktoś zmienił ten artykuł');
-    expect(db.removeArticleFiles).not.toHaveBeenCalled();
+    // Kasowana jest tylko nowa okladka wyslana przed nieudanym zapisem; pliki artykulu zostaja.
+    expect(db.removeArticleFiles).toHaveBeenCalledTimes(1);
+    expect(db.removeArticleFiles).toHaveBeenCalledWith(['articles/og.jpg']);
   });
 
   it('formatuje tresc naglowkiem H3 z paska narzedzi', async () => {

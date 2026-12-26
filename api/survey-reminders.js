@@ -5,17 +5,13 @@ import { isCronAuthorized } from './_lib/cron.js';
 import { log, redact } from './_lib/log.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import { SURVEY_TIMEZONE, selectDueReminders, sendTemplate, templateVars } from './_lib/surveyEmail.js';
+import { SURVEY_REMINDERS } from './_lib/config.js';
 
 export const config = { maxDuration: 60 };
 
-const CHUNK = 200;
-const SEND_CONCURRENCY = 4;
-// Zapas czasu na odpowiedz przed limitem funkcji; reszta przypomnien pojdzie w nastepnym uruchomieniu.
-const TIME_BUDGET_MS = 45_000;
-
 const hhmm = (time) => String(time ?? '').slice(0, 5);
 
-function chunks(list, size = CHUNK) {
+function chunks(list, size = SURVEY_REMINDERS.queryChunk) {
   const out = [];
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
   return out;
@@ -148,7 +144,7 @@ export default async function handler(req, res) {
     const queue = [...send];
     const worker = async () => {
       while (queue.length) {
-        if (Date.now() - started > TIME_BUDGET_MS) {
+        if (Date.now() - started > SURVEY_REMINDERS.timeBudgetMs) {
           deferred += queue.length;
           queue.length = 0;
           return;
@@ -166,7 +162,7 @@ export default async function handler(req, res) {
         }
       }
     };
-    await Promise.all(Array.from({ length: SEND_CONCURRENCY }, worker));
+    await Promise.all(Array.from({ length: SURVEY_REMINDERS.sendConcurrency }, worker));
 
     const summary = { checked: items.length, sent, failed, skipped: skip.length, deferred };
     log.info('survey_reminders.done', summary);

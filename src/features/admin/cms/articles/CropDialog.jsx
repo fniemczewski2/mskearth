@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import Cropper from 'react-easy-crop';
 import 'react-easy-crop/react-easy-crop.css';
 
-export const ASPECTS = [
+const ASPECTS = [
   { id: 'free', label: 'Dowolne', value: null },
   { id: '16:9', label: '16:9 (artykuł)', value: 16 / 9 },
   { id: '1.91:1', label: '1,91:1 (podgląd w mediach społ.)', value: 1.91 },

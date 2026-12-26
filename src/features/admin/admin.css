@@ -80,26 +80,6 @@
   gap: 8px;
   justify-content: flex-end;
 }
-.cms-chips {
-  margin-top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.cms-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-}
-.cms-chipRemove {
-  border: none;
-  background: transparent;
-  color: var(--danger);
-  cursor: pointer;
-}
 .cms-sectionGrid {
   display: grid;
   gap: 20px;
@@ -150,7 +130,7 @@
 }
 
 .cms-table tbody tr:hover {
-  background: color-mix(in srgb, var(--green) 6%, transparent);
+  background: color-mix(in oklch, var(--green) 6%, transparent);
 }
 
 .cms-btn,
@@ -216,7 +196,7 @@
 .cms-textarea:focus-visible,
 .cms-select:focus-visible {
   border-color: var(--green);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--green) 22%, transparent);
   outline: none;
 }
 

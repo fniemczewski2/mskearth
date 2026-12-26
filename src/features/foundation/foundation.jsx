@@ -1,5 +1,5 @@
 import { toPublicUrl } from '../../services/supabaseClient.js';
-import Loader from '../../shared/components/Loader.jsx';
+import Skeleton from '../../shared/components/Skeleton.jsx';
 import useQuery from '../../shared/hooks/useQuery.js';
 import { fetchFinancialReports } from './db/financialReports.js';
 import { fetchFoundationBoardMembers } from './db/foundationBoard.js';
@@ -111,15 +111,16 @@ export default function Foundation() {
         <article className="reports">
           <h3 className="reportsTitle">{f.financialReports || 'Sprawozdania finansowe'}</h3>
           <div className="reportsContainer" aria-busy={reportsLoading ? 'true' : 'false'}>
-            {reportsLoading && <Loader />}
+            {reportsLoading && <Skeleton variant="list" count={3} />}
             {!reportsLoading && reportsErr && (
               <p role="alert">{f.loadReportsError ?? 'Nie udało się wczytać sprawozdań.'}</p>
             )}
             {!reportsLoading &&
               !reportsErr &&
-              financialReports.map((r) => (
+              financialReports.map((r, i) => (
                 <a
-                  className="report"
+                  className="report stagger-item"
+                  style={{ '--i': i }}
                   key={r.id || r.year}
                   href={r.url}
                   target="_blank"
@@ -169,15 +170,15 @@ export default function Foundation() {
       <section className="boardContainer" data-reveal aria-busy={boardLoading ? 'true' : 'false'}>
         <h2>{f.board || 'Zarząd'}</h2>
 
-        {boardLoading && <Loader />}
+        {boardLoading && <Skeleton variant="cards" count={3} />}
         {!boardLoading && boardErr && (
           <p role="alert">{f.loadBoardError ?? 'Nie udało się wczytać składu zarządu.'}</p>
         )}
 
         {!boardLoading &&
           !boardErr &&
-          board.map((m) => (
-            <article key={m.id} className="boardMember">
+          board.map((m, i) => (
+            <article key={m.id} className="boardMember stagger-item" style={{ '--i': i }}>
               {m.img && (
                 <img
                   src={m.img}

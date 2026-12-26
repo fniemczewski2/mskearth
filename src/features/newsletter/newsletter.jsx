@@ -1,12 +1,10 @@
 import { useId, useRef, useState } from 'react';
 
 import { useTranslations } from '../../shared/i18n/useTranslations.js';
-import { EMAIL_RE, PRIVACY_POLICY_PATH, REQUEST_TIMEOUT_MS } from '../../shared/config/site.js';
+import { API_ROUTES, EMAIL_RE, PRIVACY_POLICY_PATH, REQUEST_TIMEOUT_MS } from '../../shared/config/site.js';
 import { getCaptchaToken } from '../../shared/lib/captcha.js';
 import Honeypot from '../../shared/components/Honeypot.jsx';
-import Loader from '../../shared/components/Loader.jsx';
-
-const SUBSCRIBE_URL = '/api/newsletter-subscribe';
+import { reportError } from '../../shared/lib/reportError.js';
 
 export default function NewsletterForm() {
   const { t, lang } = useTranslations();
@@ -64,7 +62,7 @@ export default function NewsletterForm() {
 
     try {
       const captcha = await getCaptchaToken({ signal: controller.signal });
-      const resp = await fetch(SUBSCRIBE_URL, {
+      const resp = await fetch(API_ROUTES.newsletter, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
@@ -111,7 +109,7 @@ export default function NewsletterForm() {
             ? t.newsletter?.timeout || 'Przekroczono czas. Spróbuj ponownie.'
             : t.newsletter?.failed || 'Nie udało się zapisać do newslettera.'
         );
-        console.error('Newsletter subscribe error:', err);
+        reportError('newsletter', err);
       }
     } finally {
       clearTimeout(timeoutId);
@@ -183,7 +181,6 @@ export default function NewsletterForm() {
             <i className="bi bi-envelope icon newsletterIcon" aria-hidden="true" />
           </button>
 
-          {busy && <Loader />}
           {status === 'error' && (
             <p className="failed" role="alert" id={`${uid}-error`}>
               {errMsg || t.newsletter?.failed || 'Coś poszło nie tak.'}

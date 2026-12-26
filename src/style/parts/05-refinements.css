@@ -100,17 +100,6 @@ aside h2::after {
   font-size: 1.6rem;
 }
 
-.statusType.ok,
-.statusType.success,
-.statusType.succeeded {
-  color: var(--green);
-  font-weight: 600;
-}
-.statusType.error {
-  color: var(--danger);
-  font-weight: 600;
-}
-
 .info {
   color: var(--muted);
   font-size: var(--step--1);
@@ -139,7 +128,12 @@ aside h2::after {
   inset: 0;
   z-index: -2;
   background-image:
-    linear-gradient(180deg, rgba(3, 22, 5, 0.58) 0%, rgba(3, 16, 4, 0.74) 62%, rgba(3, 12, 3, 0.92) 100%),
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--shade) 58%, transparent) 0%,
+      color-mix(in oklch, var(--shade) 74%, transparent) 62%,
+      color-mix(in oklch, var(--shade) 92%, transparent) 100%
+    ),
     url('/photo.webp');
   background-position: center 30%;
   background-size: cover;
@@ -158,47 +152,13 @@ aside h2::after {
   background-repeat: no-repeat;
 }
 
-.hero-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 18px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: var(--on-dark);
-  font-family: var(--head-font);
-  font-size: var(--step--1);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  animation: rise 700ms var(--ease-out) both;
-}
-.hero-kicker .pulse-dot {
-  inline-size: 9px;
-  block-size: 9px;
-  border-radius: 50%;
-  background: var(--green-bright);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--green-bright) 55%, transparent);
-  animation: pulse-ring 1.8s var(--ease-out) infinite;
-}
-
 .hero h1 {
   color: var(--on-dark);
   text-shadow:
     4px 4px 0 var(--green-bright),
-    0 8px 28px rgba(0, 15, 0, 0.7);
+    0 8px 28px color-mix(in oklch, var(--shade) 70%, transparent);
   margin: 0 auto;
   max-width: 18ch;
-}
-
-.hero-lead {
-  color: rgba(255, 255, 255, 0.92);
-  font-size: var(--step-1);
-  max-width: 56ch;
-  text-align: center;
-  text-shadow: 0 2px 12px rgba(0, 10, 0, 0.55);
-  animation: rise 800ms var(--ease-out) both;
-  animation-delay: 60ms;
 }
 
 .hero-cta-group {
@@ -222,14 +182,14 @@ aside h2::after {
   outline-offset: 3px;
 }
 .hero-cta-group .cta {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 3px color-mix(in oklch, var(--ink-deep) 35%, transparent);
 }
 .hero-cta-group .cta.ghost {
-  background: rgba(4, 20, 6, 0.38);
+  background: color-mix(in oklch, var(--shade) 38%, transparent);
   background-image: none;
   border: 2px solid var(--on-dark);
   color: var(--on-dark);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 3px color-mix(in oklch, var(--ink-deep) 50%, transparent);
 }
 .hero-cta-group .cta.ghost:hover,
 .hero-cta-group .cta.ghost:focus-visible {
@@ -239,44 +199,12 @@ aside h2::after {
   text-shadow: none;
 }
 
-.decor-shape {
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.5;
-  color: rgba(255, 255, 255, 0.55);
-}
-.decor-shape.leaf-1 {
-  top: 12%;
-  left: 6%;
-  font-size: clamp(28px, 4vw, 54px);
-  animation: float-slow 7s ease-in-out infinite;
-}
-.decor-shape.leaf-2 {
-  top: 22%;
-  right: 8%;
-  font-size: clamp(22px, 3.4vw, 42px);
-  animation: float-slower 9s ease-in-out infinite;
-  color: rgba(146, 0, 219, 0.45);
-}
-.decor-shape.fist {
-  bottom: 20%;
-  left: 10%;
-  font-size: clamp(30px, 4.6vw, 60px);
-  animation: float-slower 8s ease-in-out infinite;
-}
-@media (max-width: 640px) {
-  .decor-shape {
-    display: none;
-  }
-}
-
 .scroll-cue {
   position: absolute;
   inset-block-end: clamp(46px, 7vw, 90px);
   left: 50%;
   translate: -50% 0;
-  color: rgba(255, 255, 255, 0.85);
+  color: color-mix(in oklch, var(--on-dark) 85%, transparent);
   font-size: 1.6rem;
   animation: scroll-cue 2s ease-in-out infinite;
   z-index: 1;
@@ -291,14 +219,6 @@ aside h2::after {
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--green-deep);
-}
-
-.film-container .loader {
-  position: absolute;
-  inset: 0;
-  min-height: 0;
-  margin: 0;
-  z-index: 1;
 }
 
 .film-controls {
@@ -316,7 +236,7 @@ aside h2::after {
   block-size: 44px;
   padding: 0;
   border-radius: var(--radius-pill);
-  background: rgba(0, 30, 0, 0.62);
+  background: color-mix(in oklch, var(--shade) 62%, transparent);
   color: var(--on-dark);
   box-shadow: none;
   font-size: 1.2rem;
@@ -357,8 +277,8 @@ section {
 }
 
 .flag-btn {
-  background: rgba(255, 255, 255, 0.14);
-  border: 2px solid rgba(255, 255, 255, 0.8);
+  background: color-mix(in oklch, var(--on-dark) 14%, transparent);
+  border: 2px solid color-mix(in oklch, var(--on-dark) 80%, transparent);
   border-radius: var(--radius-sm);
   color: var(--on-dark);
   font-family: var(--head-font);
@@ -370,13 +290,6 @@ section {
 .flag-btn:hover {
   background: var(--surface);
   color: var(--green-deep);
-}
-
-.loader {
-  min-height: 160px;
-}
-.film-container .loader {
-  min-height: 0;
 }
 
 .joinUs,
@@ -420,7 +333,6 @@ main > section {
 }
 
 .newsElement,
-.cityElement,
 .boardMember {
   background: var(--surface);
 }
@@ -438,6 +350,8 @@ main > section {
 }
 
 .emptyState {
+  position: relative;
+  padding-block: clamp(24px, 5vw, 48px);
   color: var(--muted);
   font-size: var(--step-1);
   inline-size: min(100%, 560px);
@@ -531,7 +445,7 @@ body {
     border-color var(--transition);
 }
 .demands article:hover {
-  border-color: color-mix(in srgb, var(--green-bright) 45%, transparent);
+  border-color: color-mix(in oklch, var(--green-bright) 45%, transparent);
 }
 
 .goalsGroup {
@@ -573,9 +487,6 @@ body {
   margin: 0 auto 8px;
   border-radius: 50%;
   background: var(--gradient-brand-soft);
-  box-shadow:
-    0 0 0 4px var(--surface),
-    0 0 0 6px var(--green-wash);
 }
 .contact-person i.bi-person-fill {
   color: var(--green-deep);
@@ -593,16 +504,6 @@ body {
   gap: 8px;
 }
 
-.boardContainer img {
-  box-shadow:
-    0 0 0 4px var(--surface),
-    0 0 0 7px var(--green-wash);
-}
-
-.emptyState {
-  position: relative;
-  padding-block: clamp(24px, 5vw, 48px);
-}
 .emptyState .emptyStateIcon {
   display: block;
   font-size: 2.4rem;
@@ -747,8 +648,6 @@ footer > p:last-child {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-kicker .pulse-dot,
-  .decor-shape,
   .scroll-cue {
     animation: none !important;
   }

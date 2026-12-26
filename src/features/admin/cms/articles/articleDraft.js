@@ -1,11 +1,12 @@
+import { ARTICLE_EDITOR } from '../../../../shared/config/site.js';
 // Szkic artykulu w localStorage tej przegladarki: chroni tekst przed odswiezeniem strony lub wylogowaniem.
 
 const PREFIX = 'msk-article-draft:';
-export const DRAFT_VERSION = 1;
+const DRAFT_VERSION = 1;
 // Szkice starsze niz 30 dni sa usuwane przy otwarciu panelu.
-const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_AGE_MS = ARTICLE_EDITOR.draftMaxAgeDays * 24 * 60 * 60 * 1000;
 
-export const draftKey = (id) => `${PREFIX}${id ?? 'new'}`;
+const draftKey = (id) => `${PREFIX}${id ?? 'new'}`;
 
 function storage() {
   try {
@@ -40,12 +41,17 @@ export function loadDraft(id) {
   }
 }
 
-export function clearDraft(id) {
+// Blad localStorage (tryb prywatny, brak miejsca) nie moze przerwac pracy w panelu.
+function attempt(fn, fallback = undefined) {
   try {
-    storage()?.removeItem(draftKey(id));
+    return fn();
   } catch {
-    // ignorujemy
+    return fallback;
   }
+}
+
+export function clearDraft(id) {
+  attempt(() => storage()?.removeItem(draftKey(id)));
 }
 
 export function pruneDrafts(now = Date.now()) {
@@ -59,17 +65,8 @@ export function pruneDrafts(now = Date.now()) {
   }
   for (const key of keys) {
     if (!key?.startsWith(PREFIX)) continue;
-    let savedAt = NaN;
-    try {
-      savedAt = Date.parse(JSON.parse(s.getItem(key) ?? 'null')?.savedAt ?? '');
-    } catch {
-      // uszkodzony wpis - usuwamy
-    }
-    try {
-      if (!Number.isFinite(savedAt) || now - savedAt > MAX_AGE_MS) s.removeItem(key);
-    } catch {
-      // ignorujemy
-    }
+    const savedAt = attempt(() => Date.parse(JSON.parse(s.getItem(key) ?? 'null')?.savedAt ?? ''), NaN);
+    if (!Number.isFinite(savedAt) || now - savedAt > MAX_AGE_MS) attempt(() => s.removeItem(key));
   }
 }
 

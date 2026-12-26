@@ -9,7 +9,7 @@ import CookieConsent from '../layout/cookies.jsx';
 import { langFromPath, SUPPORTED_LANGS, useTranslations } from '../shared/i18n/useTranslations.js';
 import useReveal from '../shared/hooks/useReveal.js';
 import ErrorBoundary from '../shared/components/ErrorBoundary.jsx';
-import Loader from '../shared/components/Loader.jsx';
+import Skeleton from '../shared/components/Skeleton.jsx';
 import lazyWithRetry from '../shared/lib/lazyWithRetry.js';
 import { initAnalytics, trackPageView } from '../shared/lib/analytics.js';
 
@@ -81,7 +81,7 @@ export default function App() {
 
       <div id="main-content" ref={contentRef} tabIndex={-1}>
         <ErrorBoundary resetKey={location.pathname}>
-          <Suspense fallback={<Loader />}>
+          <Suspense fallback={<Skeleton variant="page" />}>
             <Routes>
               <Route index element={<Main />} />
               <Route path="aktualnosci" element={<News />} />

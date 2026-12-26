@@ -1,5 +1,3 @@
-/* ==== Dostepnosc i elementy formularzy ==== */
-
 /* Pola formularzy: obramowanie min. 3:1 (WCAG 1.4.11) */
 .formField,
 .cms-input,
@@ -7,7 +5,6 @@
   border-color: var(--field-border);
 }
 
-/* Ciemne tla: bialy fokus */
 footer :focus-visible,
 .desktopHeader :focus-visible,
 .ccw-ticker :focus-visible,
@@ -34,13 +31,10 @@ footer :focus-visible,
   cursor: progress;
 }
 
-/* Kwoty darowizny: <span> zamiast <p> w <button> */
-.amounts .amount,
-.amounts .desc {
+.amounts .amount {
   display: block;
 }
 
-/* Kontrolki filmu: pauza + dzwiek obok siebie */
 .film-controls {
   display: flex;
   gap: 8px;
@@ -51,7 +45,6 @@ footer :focus-visible,
   margin: 0;
 }
 
-/* Przyciski boczne (<button>) */
 .side-button {
   border: 0;
   text-transform: none;
@@ -61,7 +54,6 @@ footer :focus-visible,
   block-size: auto;
 }
 
-/* Okno przyciskow bocznych: natywny <dialog> */
 .overlay-dialog {
   border: 0;
   padding: clamp(88px, 16vh, 160px) 16px 24px;
@@ -79,7 +71,7 @@ footer :focus-visible,
   align-items: flex-start;
 }
 .overlay-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.7);
+  background: color-mix(in oklch, var(--ink-deep) 70%, transparent);
 }
 
 /* Baner cookies: informacja, nie modal */
@@ -91,7 +83,6 @@ footer :focus-visible,
   z-index: 30;
 }
 
-/* Zegar jest linkiem */
 a.clock {
   color: var(--light);
   text-decoration: none;
@@ -101,7 +92,6 @@ a.clock .clock-time {
   display: block;
 }
 
-/* Pasek wiadomosci z przyciskiem pauzy */
 .ccw-ticker {
   display: flex;
   align-items: center;
@@ -119,12 +109,11 @@ a.clock .clock-time {
   margin-inline-start: 8px;
   padding: 0;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.14);
+  background: color-mix(in oklch, var(--on-dark) 14%, transparent);
   color: var(--on-dark);
   box-shadow: none;
 }
 
-/* Lista miast */
 ul.citiesInRegion {
   list-style: none;
   padding: 0;
@@ -202,7 +191,6 @@ dl.foundationData {
   list-style: none;
 }
 
-/* Kotwice sekcji na stronie glownej: szerokosc i wysrodkowanie */
 .index > #joinUs,
 .index > #donate,
 .index > #newsletter {
@@ -219,9 +207,7 @@ dl.foundationData {
   outline: none;
 }
 
-/* ==== Kontakt: karty osób ====
-   Siatka zamiast flex + min-width: karty nie wychodzą poza ekran na telefonie,
-   mają równą wysokość, a cała treść jest wyśrodkowana. */
+/* Siatka zamiast flex + min-width: karty nie wychodzą poza ekran na telefonie. */
 .contact-persons {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
@@ -230,7 +216,6 @@ dl.foundationData {
   width: 100%;
   max-width: min(55vw, 860px);
 }
-.contact-persons > .loader,
 .contact-persons > p {
   grid-column: 1 / -1;
 }
@@ -295,16 +280,6 @@ dl.foundationData {
   }
 }
 
-/* ==== Przyciski drugorzędne (non-primary): wspólne zachowanie przy najechaniu ====
-   Każdy przycisk drugorzędny na hover: unosi się o 1px, dostaje cień --shadow-2,
-   a kolory zmieniają się płynnie (te same czasy przejścia). Kolor zależy od rodziny:
-   1) wypełnione zielone (Pobierz, Obserwuj/Wypełnij, Zapisz się, Zamknij)
-      -> ciemniejsza zieleń, biały tekst;
-   2) opcje do wyboru (kwoty, rodzaj wsparcia, miasta)
-      -> jasnozielone tło, zielony tekst; wybrana opcja = pełna zieleń;
-   3) na ciemnym tle / zdjęciu (EN, "Wesprzyj nas" w hero, wideo, pasek wiadomości, karuzela)
-      -> odwrócenie: białe tło, ciemnozielony tekst.
-   Przyciski główne (.primaryBtn, .cta) i boczne zakładki (.side-button) mają własne reguły. */
 .statut,
 .report,
 .joinUsButton,
@@ -330,7 +305,6 @@ dl.foundationData {
     filter var(--transition);
 }
 
-/* wspólne: uniesienie + cień */
 .statut:hover,
 .report:hover,
 .joinUsButton:hover,
@@ -350,7 +324,6 @@ dl.foundationData {
   filter: none;
 }
 
-/* 1) wypełnione */
 .statut:hover,
 .report:hover,
 .joinUsButton:hover,
@@ -365,11 +338,10 @@ dl.foundationData {
   background-color: var(--purple-deep);
 }
 
-/* 2) opcje do wyboru */
 .donate .amounts button:not(.active):hover,
 .donate .payment-type button:not(.active):hover,
 .city-chip:not([aria-pressed='true']):hover {
-  background: color-mix(in srgb, var(--green) 10%, var(--surface));
+  background: color-mix(in oklch, var(--green) 10%, var(--surface));
   color: var(--green);
   box-shadow: inset 0 0 0 2px var(--green);
 }
@@ -387,7 +359,6 @@ dl.foundationData {
   outline-offset: 3px;
 }
 
-/* 3) na ciemnym tle */
 .flag-btn:hover,
 .hero-cta-group .cta.ghost:hover,
 .film-controls .mute-button:hover,
@@ -398,14 +369,7 @@ dl.foundationData {
   color: var(--green-deep);
   text-shadow: none;
 }
-/* ==== Jeden styl przycisków akcji ====
-   Wybór kwoty, Dołącz (Obserwuj/Wypełnij), Zapisz się, Wpłać, nazwa miasta,
-   Załóż nową grupę, Pobierz, Wyślij: ten sam krój, rozmiar, zaokrąglenie, cień,
-   animacja (błysk + uniesienie o 2px) i ten sam hover.
-   - przycisk akcji: zielone tło -> ciemniejsza zieleń
-   - opcja do wyboru (kwota, miasto): białe tło z zieloną obwódką -> jasnozielone tło;
-     wybrana opcja wygląda jak przycisk akcji.
-   #root podnosi specyficzność ponad starsze, rozproszone reguły (także donate.css). */
+/* #root podnosi specyficzność ponad starsze reguły przycisków (także donate.css). */
 #root
   :is(
     .donate .amounts button,
@@ -450,14 +414,12 @@ dl.foundationData {
     translate var(--transition);
 }
 
-/* opcje do wyboru - stan spoczynku */
 #root :is(.donate .amounts button:not(.active), .city-chip:not([aria-pressed='true'])) {
   background-color: var(--surface);
   color: var(--green);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--green) 30%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--green) 30%, transparent);
 }
 
-/* hover - wspólny dla wszystkich */
 #root
   :is(
     .donate .amounts button,
@@ -474,12 +436,11 @@ dl.foundationData {
   color: var(--light);
 }
 #root :is(.donate .amounts button:not(.active), .city-chip:not([aria-pressed='true'])):hover {
-  background-color: color-mix(in srgb, var(--green) 10%, var(--surface));
+  background-color: color-mix(in oklch, var(--green) 10%, var(--surface));
   color: var(--green);
   box-shadow: inset 0 0 0 2px var(--green);
 }
 
-/* klik, fokus, blokada */
 #root
   :is(
     .donate .amounts button,
@@ -511,11 +472,10 @@ dl.foundationData {
   translate: none;
 }
 
-/* przyciski wysyłające formularz zajmują całą szerokość formularza */
 #root :is(.donate button.primaryBtn, .contact .primaryBtn) {
   width: 100%;
   margin-inline: 0;
-} /* ikony w przyciskach w kolorze tekstu; kwoty mają dwie linie, więc węższy padding boczny */
+}
 #root
   :is(
     .donate .amounts button,
@@ -534,4 +494,55 @@ dl.foundationData {
   padding: 12px 10px;
   flex-direction: column;
   gap: 2px;
+}
+
+/* Cele dotykowe min. 44x44 px (WCAG 2.5.5). */
+.flag-btn,
+.social-icons a,
+.payment-type button,
+.navbarItems a,
+.foot-menu a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+.foot-menu ul {
+  row-gap: 0;
+}
+.foot-menu a {
+  text-align: center;
+}
+
+/* Wciecia ekranu (notch, pasek systemowy iOS) przy viewport-fit=cover. */
+body {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+header {
+  padding-top: env(safe-area-inset-top);
+}
+footer {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.cookie-notice {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.captcha-widget {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.clock {
+  left: calc(10px + env(safe-area-inset-left));
+  bottom: calc(10px + env(safe-area-inset-bottom));
+}
+@media (max-width: 1023.98px) {
+  .burger {
+    top: calc(clamp(10px, 2.4vh, 20px) + env(safe-area-inset-top));
+    left: calc(clamp(12px, 4vw, 20px) + env(safe-area-inset-left));
+  }
+  .mobileNavbar {
+    padding-top: calc(clamp(84px, 16vh, 130px) + env(safe-area-inset-top));
+    padding-bottom: calc(clamp(24px, 4vh, 40px) + env(safe-area-inset-bottom));
+    padding-left: calc(clamp(24px, 8vw, 56px) + env(safe-area-inset-left));
+  }
 }

@@ -1,65 +1,6 @@
 .donate {
   max-width: 768px;
 }
-.progress-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  text-align: center;
-  margin-top: 10px;
-}
-
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.stat-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--green);
-  line-height: 1.2;
-}
-
-.stat-label {
-  font-size: 0.875rem;
-  color: var(--green);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.progress-bar-container {
-  position: relative;
-  width: 100%;
-  height: 32px;
-  background-color: var(--light);
-  border-radius: 16px;
-  overflow: hidden;
-  margin-bottom: 1rem;
-}
-
-.progress-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--green) 0%, var(--green) 100%);
-  border-radius: 16px;
-  transition: width 0.6s ease-in-out;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-right: 0.75rem;
-  position: relative;
-}
-
-.progress-percentage {
-  font-weight: 700;
-  color: white;
-  font-size: 0.875rem;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  z-index: 1;
-  position: relative;
-}
 
 .custom-amount-container {
   margin-bottom: 1rem;
@@ -116,10 +57,6 @@
 .amount {
   font-size: 1.5rem;
   min-width: 64px;
-}
-
-.desc {
-  font-size: 0.7rem;
 }
 
 .amounts button:hover,
@@ -185,14 +122,6 @@
 }
 
 @media (max-width: 768px) {
-  .progress-stats {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .progress-stats .stat-item:last-of-type {
-    display: none;
-  }
-
   .amounts {
     flex-direction: column;
   }
@@ -206,24 +135,9 @@
     font-size: 1rem;
     width: fit-content;
   }
-  .desc {
-    font-size: 0.7rem;
-  }
-
-  .stat-value {
-    font-size: 1.25rem;
-  }
 
   .amounts {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .progress-bar-container {
-    height: 28px;
-  }
-
-  .progress-percentage {
-    font-size: 0.75rem;
   }
   .trust-indicators {
     flex-direction: column;
@@ -233,10 +147,6 @@
 @media (max-width: 480px) {
   .amounts {
     grid-template-columns: 1fr;
-  }
-
-  .stat-value {
-    font-size: 1.125rem;
   }
 
   .buttonContainer .primaryBtn {
@@ -255,23 +165,6 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border-width: 0;
-}
-
-.donation-progress {
-  background: var(--surface-veil);
-  border-radius: var(--radius-lg);
-  display: grid;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 16px 18px;
-}
-
-.progress-loading {
-  align-items: center;
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-  min-height: 72px;
 }
 
 .payment-type {
@@ -295,7 +188,7 @@
 }
 
 .payment-type button:hover {
-  background: color-mix(in srgb, var(--green) 12%, transparent);
+  background: color-mix(in oklch, var(--green) 12%, transparent);
   color: var(--green);
 }
 

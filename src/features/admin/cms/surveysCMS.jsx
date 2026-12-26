@@ -19,6 +19,7 @@ import {
   normalizeEmailSettings,
 } from '../../survey/emailTemplates.js';
 import SurveyEmailSettings from './surveyEmailSettings.jsx';
+import Skeleton from '../../../shared/components/Skeleton.jsx';
 
 const emptySurvey = {
   title: '',
@@ -28,7 +29,6 @@ const emptySurvey = {
   email_settings: normalizeEmailSettings(null),
 };
 
-/** Blad walidacji ustawien e-maili albo null. */
 function emailSettingsError(settings) {
   const templates = [
     ['Potwierdzenie', settings.confirmation],
@@ -591,7 +591,7 @@ export default function SurveysCMS() {
         </div>
       )}
       {loading ? (
-        <div>Ładowanie…</div>
+        <Skeleton variant="list" count={4} />
       ) : rows.length === 0 ? (
         <div className="cms-helperXs">Brak ankiet.</div>
       ) : (

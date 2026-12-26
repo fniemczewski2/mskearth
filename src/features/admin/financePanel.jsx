@@ -2,17 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { adminRequest } from './adminApi.js';
 import { useConfirm } from '../../shared/components/ConfirmDialog.jsx';
-import { INTL_LOCALE } from '../../shared/config/site.js';
+import { API_ROUTES, INTL_LOCALE } from '../../shared/config/site.js';
 
-const FINANCE_URL = '/api/finance';
 const STATUS_LABELS = { active: 'aktywna', past_due: 'nieudana płatność' };
 
 const money = new Intl.NumberFormat(INTL_LOCALE.pl, { style: 'currency', currency: 'PLN' });
 const day = new Intl.DateTimeFormat(INTL_LOCALE.pl, { dateStyle: 'medium' });
 
-const financeRequest = (path, options) => adminRequest(`${FINANCE_URL}${path}`, options);
+const financeRequest = (path, options) => adminRequest(`${API_ROUTES.finance}${path}`, options);
 
-/** Panel finansow: saldo Stripe i wplaty cykliczne. Dane pochodza bezposrednio ze Stripe. */
 export default function FinancePanel() {
   const { confirm, dialog } = useConfirm({ confirmLabel: 'Anuluj wpłatę', cancelLabel: 'Zostaw' });
   const [data, setData] = useState(null);

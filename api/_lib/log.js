@@ -9,7 +9,7 @@ export function redact(value) {
 }
 
 /** Skrot adresu IP z dobowa sola: pozwala laczyc zdarzenia z jednego dnia bez zapisywania adresu. */
-export function hashIp(ip) {
+function hashIp(ip) {
   const day = new Date().toISOString().slice(0, 10);
   return crypto.createHash('sha256').update(`${day}:${ip}`).digest('hex').slice(0, 12);
 }

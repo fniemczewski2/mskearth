@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import Seo from '../../shared/components/Seo.jsx';
 import { useTranslations } from '../../shared/i18n/useTranslations.js';
-import { NEWS_PAGE_SIZE, SITE_URL } from '../../shared/config/site.js';
-import Loader from '../../shared/components/Loader.jsx';
+import { NEWS_PAGE_SIZE, NEWS_PREVIEW_LENGTH, SITE_URL } from '../../shared/config/site.js';
+import Skeleton from '../../shared/components/Skeleton.jsx';
 import { fetchPublishedArticles } from './db/article.js';
+import TransitionLink from '../../shared/components/TransitionLink.jsx';
+import { signalViewReady } from '../../shared/lib/viewTransition.js';
 import { imageText } from './imageText.js';
-
-const PREVIEW_LENGTH = 200;
+import { reportError } from '../../shared/lib/reportError.js';
 
 function toPlainText(html = '') {
   // DOMParser dekoduje encje (&amp;, &nbsp;) i nie wykonuje skryptow.
@@ -34,7 +34,7 @@ function News() {
       setArticles((prev) => [...(offset === 0 ? [] : prev), ...list.slice(0, NEWS_PAGE_SIZE)]);
       setStatus('ready');
     } catch (err) {
-      console.error('Error fetching articles:', err);
+      reportError('news.load', err);
       setStatus('error');
     } finally {
       loadingRef.current = false;
@@ -44,6 +44,10 @@ function News() {
   useEffect(() => {
     loadPage(0);
   }, [loadPage]);
+
+  useLayoutEffect(() => {
+    if (status !== 'loading') signalViewReady();
+  }, [status]);
 
   const loading = status === 'loading';
   const failed = status === 'error';
@@ -69,6 +73,11 @@ function News() {
       />
       <div className="page-intro">
         <h1>{t.news?.h1 || 'Aktualności'}</h1>
+        <p className="newsRss">
+          <a href={`/${lang}/rss.xml`} type="application/rss+xml">
+            <i className="bi bi-rss-fill" aria-hidden="true" /> {t.news?.rss || 'Kanał RSS'}
+          </a>
+        </p>
         <span className="section-divider" aria-hidden="true" />
       </div>
 
@@ -89,17 +98,19 @@ function News() {
         </div>
       )}
 
-      {visible.map(({ article, title, text }) => {
+      {visible.map(({ article, title, text }, i) => {
         const href = `/${lang}/aktualnosci/${article.id}`;
-        const preview = text.length > PREVIEW_LENGTH ? `${text.slice(0, PREVIEW_LENGTH).trimEnd()}…` : text;
+        const preview =
+          text.length > NEWS_PREVIEW_LENGTH ? `${text.slice(0, NEWS_PREVIEW_LENGTH).trimEnd()}…` : text;
         const subtitle = article[field('subtitle')];
 
         return (
-          <article className="newsElement" key={article.id}>
+          <article className="newsElement stagger-item" style={{ '--i': i }} key={article.id}>
             {article.imgurl?.length > 0 && (
               <div className="newsImages">
                 <img
                   className="newsImg"
+                  style={{ viewTransitionName: `news-cover-${article.id}` }}
                   src={article.imgurl[0]}
                   alt={imageText(article.images?.[0], lang).alt}
                   lang={imageText(article.images?.[0], lang).altLang}
@@ -110,22 +121,24 @@ function News() {
             )}
 
             <div className="newsText">
-              <h2 className="newsTitle">
-                <Link to={href}>{title}</Link>
+              <h2 className="newsTitle" style={{ viewTransitionName: `news-title-${article.id}` }}>
+                <TransitionLink to={href} state={{ article }}>
+                  {title}
+                </TransitionLink>
               </h2>
               {subtitle && <p className="newsSubtitle">{subtitle}</p>}
               <hr />
               <p>{preview}</p>
               <div className="newsBottomData">
-                <Link to={href} aria-hidden="true" tabIndex={-1}>
+                <TransitionLink to={href} state={{ article }} aria-hidden="true" tabIndex={-1}>
                   {t.news?.more || 'Czytaj dalej'}
-                </Link>
+                </TransitionLink>
               </div>
             </div>
           </article>
         );
       })}
-      {loading && <Loader />}
+      {loading && <Skeleton variant="news" count={3} />}
 
       {hasMore && !loading && !failed && (
         <div className="buttonContainer">

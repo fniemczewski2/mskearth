@@ -163,7 +163,6 @@
     "recurring": "Co miesiąc",
     "monthlySuffix": " / mies.",
     "paymentType": "Rodzaj wsparcia",
-    "progress": "Zebrano {current} z {goal}",
     "openCheckout": "Jeśli płatność się nie otworzyła, kliknij tutaj",
     "recurringHint": "Możesz zrezygnować w każdej chwili na stronie",
     "recurringLink": "wpłaty cyklicznej"
@@ -201,6 +200,7 @@
   },
   "news": {
     "h1": "Aktualności",
+    "rss": "Kanał RSS",
     "more": "Czytaj dalej",
     "empty": "Nie mamy jeszcze żadnych wpisów. Zajrzyj tu wkrótce.",
     "loadError": "Nie udało się wczytać aktualności.",
@@ -547,6 +547,7 @@
     "manageChange": "Zmień terminy",
     "manageYours": "Twój termin",
     "manageSave": "Zapisz zmiany",
+    "manageSaveHint": "Zaznacz lub odznacz termin, żeby zapisać zmiany.",
     "manageSaved": "Zapisaliśmy zmiany.",
     "manageSavedEmail": "Zapisaliśmy zmiany. Potwierdzenie wysłaliśmy e-mailem.",
     "manageCancel": "Anuluj rezerwację",

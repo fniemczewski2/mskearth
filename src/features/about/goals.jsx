@@ -1,5 +1,5 @@
 import { useTranslations } from '../../shared/i18n/useTranslations.js';
-import Loader from '../../shared/components/Loader.jsx';
+import Skeleton from '../../shared/components/Skeleton.jsx';
 
 export default function Goals() {
   const { t, ready } = useTranslations();
@@ -9,7 +9,7 @@ export default function Goals() {
     <section className="goals" data-reveal aria-busy={ready ? 'false' : 'true'}>
       <h2>{t.goals_h2 || 'Nasze cele'}</h2>
 
-      {!ready && <Loader />}
+      {!ready && <Skeleton variant="list" count={4} />}
 
       {ready &&
         goals.map((section, idx) => {

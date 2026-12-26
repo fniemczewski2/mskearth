@@ -1,5 +1,5 @@
-import { useMemo, useState, useEffect, useCallback } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useMemo, useState, useEffect, useCallback, useLayoutEffect } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
 
 import Seo from '../../shared/components/Seo.jsx';
 import { sanitizeArticle } from '../../shared/lib/sanitize.js';
@@ -8,7 +8,10 @@ import { FOUNDATION_NAME, INTL_LOCALE, LANGS, ORG_NAME, SITE_URL } from '../../s
 import { safeHref } from '../../shared/lib/safeHref.js';
 import { getPublishedArticleById } from './db/article.js';
 import { imageText } from './imageText.js';
-import Loader from '../../shared/components/Loader.jsx';
+import Skeleton from '../../shared/components/Skeleton.jsx';
+import { reportError } from '../../shared/lib/reportError.js';
+import TransitionLink from '../../shared/components/TransitionLink.jsx';
+import { signalViewReady } from '../../shared/lib/viewTransition.js';
 
 const FIELDS = {
   pl: { title: 'title', subtitle: 'subtitle', content: 'content' },
@@ -25,15 +28,18 @@ export default function ArticlePage() {
   const { t, lang } = useTranslations();
   const a = t.articlePage ?? {};
 
-  const [article, setArticle] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { state } = useLocation();
+  // Artykul z listy (stan nawigacji) wyswietla sie od razu; pelne dane dociagaja sie w tle.
+  const seeded = state?.article?.id === id ? state.article : null;
+  const [article, setArticle] = useState(seeded);
+  const [loading, setLoading] = useState(!seeded);
   const [shareStatus, setShareStatus] = useState('');
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    if (!seeded) setLoading(true);
 
     getPublishedArticleById(id)
       .then((data) => {
@@ -43,7 +49,7 @@ export default function ArticlePage() {
         }
       })
       .catch((err) => {
-        console.error('Nie udalo sie pobrac artykulu:', err);
+        reportError('article.load', err);
         if (active) setArticle(null);
       })
       .finally(() => {
@@ -53,7 +59,13 @@ export default function ArticlePage() {
     return () => {
       active = false;
     };
+    // seeded zalezy od id; ponowne pobranie tylko przy zmianie artykulu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  useLayoutEffect(() => {
+    if (!loading) signalViewReady();
+  }, [loading]);
 
   const shareOrCopyUrl = useCallback(async () => {
     const url = window.location.href;
@@ -66,7 +78,7 @@ export default function ArticlePage() {
       setShareStatus(a.linkCopied ?? 'Link skopiowano do schowka!');
     } catch (err) {
       if (err?.name === 'AbortError') return;
-      console.error('Nie udalo sie udostepnic linku:', err);
+      reportError('article.share', err);
       setShareStatus(a.linkNotCopied ?? 'Nie udało się skopiować linku.');
     }
   }, [a.linkCopied, a.linkNotCopied]);
@@ -81,12 +93,14 @@ export default function ArticlePage() {
   if (loading) {
     return (
       <main>
-        <Loader />
+        <Skeleton variant="article" />
       </main>
     );
   }
 
-  const backLink = <Link to={`/${lang}/aktualnosci`}>{a.backToList || 'Wróć do aktualności'}</Link>;
+  const backLink = (
+    <TransitionLink to={`/${lang}/aktualnosci`}>{a.backToList || 'Wróć do aktualności'}</TransitionLink>
+  );
 
   if (!article) {
     return (
@@ -132,6 +146,10 @@ export default function ArticlePage() {
     ? new Intl.DateTimeFormat(INTL_LOCALE[lang], { dateStyle: 'long' }).format(new Date(publishedISO))
     : '';
 
+  const keywords = (lang === 'en' ? article.keywordsen : article.keywords) ?? [];
+  const shareImage = article.ogimageUrl || imgs[0];
+  const coverText = imageText(article.images?.[0], lang);
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
@@ -139,6 +157,7 @@ export default function ArticlePage() {
     description,
     inLanguage: lang,
     mainEntityOfPage: canonical,
+    ...(keywords.length ? { keywords: keywords.join(', ') } : {}),
     datePublished: publishedISO || undefined,
     image: imgs.length ? imgs : [`${SITE_URL}/og-image.png`],
     author: { '@type': 'Organization', name: ORG_NAME },
@@ -155,6 +174,7 @@ export default function ArticlePage() {
     <figure key={i}>
       <img
         className="singleNewsImg"
+        style={i === 0 ? { viewTransitionName: `news-cover-${article.id}` } : undefined}
         src={imgs[i]}
         alt={texts[i].alt}
         lang={texts[i].altLang}
@@ -179,7 +199,10 @@ export default function ArticlePage() {
       <Seo
         title={`${title}${t.seo?.articleSuffix ?? ' - MSK'}`}
         description={description}
-        image={imgs[0]}
+        image={shareImage}
+        imageAlt={coverText.alt}
+        imageSize={article.ogimageUrl ? { width: 1200, height: 630 } : null}
+        keywords={keywords}
         url={canonical}
         type="article"
         langs={availableLangs.length ? availableLangs : [lang]}
@@ -188,9 +211,9 @@ export default function ArticlePage() {
 
       <article className="singleNewsElement" aria-labelledby="article-title">
         <div className="singleNewsTopInfo">
-          <Link to={`/${lang}/aktualnosci`} aria-label={a.back || 'Wróć do aktualności'}>
+          <TransitionLink to={`/${lang}/aktualnosci`} aria-label={a.back || 'Wróć do aktualności'}>
             <i className="bi bi-arrow-left" aria-hidden="true" />
-          </Link>
+          </TransitionLink>
 
           {publishedDate && <time dateTime={publishedISO}>{publishedDate}</time>}
 
@@ -247,7 +270,11 @@ export default function ArticlePage() {
         )}
 
         <div className="singleNewsText">
-          <h1 id="article-title" className="articleTitle">
+          <h1
+            id="article-title"
+            className="articleTitle"
+            style={{ viewTransitionName: `news-title-${article.id}` }}
+          >
             {title}
           </h1>
           {subtitle && <p className="articleSubtitle">{subtitle}</p>}

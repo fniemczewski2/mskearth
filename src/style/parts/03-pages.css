@@ -91,7 +91,7 @@
     gap: 6px;
     inline-size: 44px;
     block-size: 44px;
-    background: rgba(255, 255, 255, 0.12);
+    background: color-mix(in oklch, var(--on-dark) 12%, transparent);
     border: none;
     border-radius: var(--radius-sm);
     cursor: pointer;
@@ -102,7 +102,7 @@
   }
   .burger:hover,
   .burger:focus-visible {
-    background: rgba(255, 255, 255, 0.22);
+    background: color-mix(in oklch, var(--on-dark) 22%, transparent);
   }
   button.burger,
   .flags button {
@@ -136,7 +136,7 @@
   .mobile-nav-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(2, 12, 3, 0.55);
+    background: color-mix(in oklch, var(--shade) 55%, transparent);
     z-index: 8;
     opacity: 0;
     animation: fade-in 0.25s var(--ease-out) both;
@@ -217,7 +217,7 @@
   }
   .mobileNavbar a:hover,
   .mobileNavbar a:focus-visible {
-    background-color: rgba(255, 255, 255, 0.16);
+    background-color: color-mix(in oklch, var(--on-dark) 16%, transparent);
   }
 
   .burger span:first-child.open {
@@ -685,6 +685,11 @@ main.news {
 .newsImages {
   width: 100%;
 }
+.newsRss {
+  margin: 0 0 var(--space-2);
+  text-align: center;
+  font-size: 0.9rem;
+}
 .newsImg,
 .singleNewsImg {
   display: block;
@@ -736,7 +741,7 @@ main.news {
 
 .news hr {
   border: 0;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  border-top: 1px solid color-mix(in oklch, var(--ink-deep) 8%, transparent);
   width: 100%;
   margin: var(--space-2) 0;
 }
@@ -782,7 +787,7 @@ main.news {
   position: absolute;
   top: 50%;
   translate: 0 -50%;
-  background: rgba(0, 0, 0, 0.55);
+  background: color-mix(in oklch, var(--ink-deep) 55%, transparent);
   color: var(--on-dark);
   border: 0;
   width: 40px;
@@ -796,7 +801,7 @@ main.news {
     background 0.15s ease;
 }
 .carousel-button:hover {
-  background: rgba(0, 0, 0, 0.65);
+  background: color-mix(in oklch, var(--ink-deep) 65%, transparent);
 }
 .carousel-button.prev {
   left: 10px;
@@ -815,7 +820,7 @@ main.news {
   right: 10px;
   padding: 2px 8px;
   border-radius: var(--space-1);
-  background: rgba(0, 0, 0, 0.6);
+  background: color-mix(in oklch, var(--ink-deep) 60%, transparent);
   color: var(--on-dark);
   font-size: 0.8rem;
 }

@@ -8,6 +8,7 @@ import {
 } from '../../contact/db/contactPeople.js';
 
 import { useConfirm } from '../../../shared/components/ConfirmDialog.jsx';
+import Skeleton from '../../../shared/components/Skeleton.jsx';
 
 const emptyForm = { name: '', phone: '', email: '', city: '' };
 
@@ -89,7 +90,7 @@ export default function ContactPeopleCMS() {
       <section>
         {err && <div className="cms-error">{err}</div>}
         {loading ? (
-          <div>Ładowanie…</div>
+          <Skeleton variant="list" count={4} />
         ) : rows.length === 0 ? (
           <div className="cms-empty">Brak osób.</div>
         ) : (

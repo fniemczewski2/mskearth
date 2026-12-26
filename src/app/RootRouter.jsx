@@ -9,10 +9,7 @@ import lazyWithRetry from '../shared/lib/lazyWithRetry.js';
 const AdminPanel = lazyWithRetry(() => import('../features/admin/adminPanel.jsx'));
 const RequireAdmin = lazyWithRetry(() => import('../features/admin/RequireAdmin.jsx'));
 
-// Renders the app when the URL already has a supported language prefix,
-// otherwise redirects to the same path with the default language prepended
-// (e.g. "/fundacja" -> "/pl/fundacja").
-export function LangGate() {
+function LangGate() {
   const { lang } = useParams();
   const { pathname, search, hash } = useLocation();
 

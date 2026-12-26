@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 
-import { ADMIN_PAGE_SIZE } from '../../../shared/config/site.js';
+import { ADMIN_PAGE_SIZE, ARTICLE_EDITOR } from '../../../shared/config/site.js';
 import useAdminUser from '../useAdminUser.js';
 import {
   fetchArticles,
@@ -26,7 +26,8 @@ import {
   removedPaths,
   validateItems,
 } from './articles/articleImages.js';
-import { prepareUpload } from './articles/imageProcessing.js';
+import { fetchImageBlob, makeOgImage, prepareUpload } from './articles/imageProcessing.js';
+import { MAX_KEYWORDS, formatKeywords, keywordsError, parseKeywords } from './articles/keywords.js';
 import {
   clearDraft,
   fromLocalInput,
@@ -37,15 +38,13 @@ import {
 } from './articles/articleDraft.js';
 import { isSafeHref } from './articles/richText.js';
 import './articles/articles.css';
+import Skeleton from '../../../shared/components/Skeleton.jsx';
 
 // Edytor (Tiptap/ProseMirror) w osobnym pliku ladowanym dopiero w panelu artykulow.
 const RichTextEditor = lazy(() => import('./articles/RichTextEditor.jsx'));
 
 // Orientacyjne dlugosci: Google skraca tytuly i opisy w wynikach wyszukiwania (wedlug szerokosci w pikselach),
 // a strona artykulu tnie opis z tresci na 155 znakach.
-const TITLE_HINT = 60;
-const SUBTITLE_HINT = 155;
-const DRAFT_DELAY_MS = 1500;
 
 const TEXT_FIELDS = [
   'title',
@@ -69,6 +68,8 @@ const emptyForm = {
   author: '',
   sourcelink: '',
   sourcetext: '',
+  keywords: '',
+  keywordsen: '',
   accepted: false,
   published: null,
   pinned: false,
@@ -83,6 +84,8 @@ function formFromRow(row, fallbackAuthor) {
     form[k] = row[k] || '';
   });
   form.author = row.author || fallbackAuthor || '';
+  form.keywords = formatKeywords(row.keywords);
+  form.keywordsen = formatKeywords(row.keywordsen);
   form.accepted = Boolean(row.accepted);
   form.pinned = Boolean(row.pinned);
   form.published = row.published ?? null;
@@ -126,6 +129,46 @@ CharCount.propTypes = {
   hint: PropTypes.number.isRequired,
 };
 
+function KeywordsField({ id, label, value, onChange, lang }) {
+  const list = parseKeywords(value);
+  const error = keywordsError(list, label);
+  return (
+    <div className="cms-labelWrap">
+      <label className="cms-label" htmlFor={id}>
+        {label}
+      </label>
+      <input
+        id={id}
+        className="cms-input"
+        lang={lang}
+        value={value}
+        placeholder={lang === 'en' ? 'climate strike, Poznań, youth' : 'strajk klimatyczny, Poznań, młodzież'}
+        aria-describedby={`${id}-help`}
+        aria-invalid={error ? 'true' : undefined}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <span id={`${id}-help`} className={`cms-counter${error ? ' is-over' : ''}`}>
+        {error || `${list.length}/${MAX_KEYWORDS} - oddziel przecinkami`}
+      </span>
+      {list.length > 0 && !error && (
+        <ul className="cms-keywordList" aria-label={`${label}: podgląd`}>
+          {list.map((k) => (
+            <li key={k}>{k}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+KeywordsField.propTypes = {
+  id: PropTypes.string.isRequired,
+  label: PropTypes.string.isRequired,
+  value: PropTypes.string.isRequired,
+  onChange: PropTypes.func.isRequired,
+  lang: PropTypes.string,
+};
+
 export default function ArticlesCMS() {
   const uid = useId();
   const { confirm, dialog } = useConfirm();
@@ -142,6 +185,7 @@ export default function ArticlesCMS() {
   const [editingId, setEditingId] = useState(null);
   const [baseUpdated, setBaseUpdated] = useState(null);
   const [originalPaths, setOriginalPaths] = useState([]);
+  const [baseOg, setBaseOg] = useState(null);
   const [form, setForm] = useState(() => freshForm());
   const [images, setImages] = useState([]);
   const [imageErrors, setImageErrors] = useState({});
@@ -202,12 +246,13 @@ export default function ArticlesCMS() {
       if (saveDraft(editingId, current)) {
         setDraftStatus(`Szkic zapisany w tej przeglądarce o ${new Date().toLocaleTimeString('pl-PL')}.`);
       }
-    }, DRAFT_DELAY_MS);
+    }, ARTICLE_EDITOR.draftDelayMs);
     return () => clearTimeout(t);
   }, [current, dirty, editingId, draftOffer]);
 
-  const resetEditor = (id, nextForm, nextImages, rowUpdated) => {
+  const resetEditor = (id, nextForm, nextImages, rowUpdated, ogPath = null) => {
     setEditingId(id);
+    setBaseOg(ogPath);
     setBaseUpdated(rowUpdated ?? null);
     setForm(nextForm);
     setImages(nextImages);
@@ -227,7 +272,7 @@ export default function ArticlesCMS() {
     setErr('');
     setFormErr('');
     setNotice('');
-    resetEditor(row.id, formFromRow(row, user?.email), itemsFromRow(row), row.updated);
+    resetEditor(row.id, formFromRow(row, user?.email), itemsFromRow(row), row.updated, row.ogimagePath);
     requestAnimationFrame(() => formRef.current?.querySelector('input')?.focus());
   };
 
@@ -269,6 +314,13 @@ export default function ArticlesCMS() {
       requestAnimationFrame(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus());
       return;
     }
+    const keywords = parseKeywords(form.keywords);
+    const keywordsen = parseKeywords(form.keywordsen);
+    const kwError = keywordsError(keywords) || keywordsError(keywordsen, 'Słowa kluczowe (EN)');
+    if (kwError) {
+      setFormErr(kwError);
+      return;
+    }
     if (form.sourcelink.trim() && !isSafeHref(form.sourcelink.trim())) {
       setFormErr('Link do źródła musi zaczynać się od https://.');
       return;
@@ -279,6 +331,7 @@ export default function ArticlesCMS() {
     try {
       const paths = [];
       const finalItems = [];
+      const processed = new Map();
       for (const [i, it] of images.entries()) {
         if (it.path) {
           paths.push(it.path);
@@ -290,7 +343,25 @@ export default function ArticlesCMS() {
         const path = await uploadFile(file, { prefix: ARTICLE_IMAGE_PREFIX });
         uploaded.push(path);
         paths.push(path);
+        processed.set(i, file);
         finalItems.push({ ...it, width, height });
+      }
+
+      // Okladka do podgladow linkow: JPEG 1200x630 z pierwszego obrazu, tworzona przy zmianie okladki.
+      let ogimage = paths.length ? baseOg : null;
+      let ogWarning = '';
+      if (paths.length && (paths[0] !== originalPaths[0] || !baseOg)) {
+        setProgress('Przygotowywanie okładki do udostępniania…');
+        try {
+          const source = processed.get(0) ?? (await fetchImageBlob(finalItems[0].previewUrl));
+          const og = await makeOgImage(source);
+          ogimage = await uploadFile(og.file, { prefix: ARTICLE_IMAGE_PREFIX });
+          uploaded.push(ogimage);
+        } catch {
+          ogimage = paths[0] === originalPaths[0] ? baseOg : null;
+          ogWarning =
+            ' Nie udało się przygotować okładki do udostępniania - podgląd linku użyje pierwszego obrazu.';
+        }
       }
       setProgress('Zapisywanie artykułu…');
 
@@ -298,23 +369,27 @@ export default function ArticlesCMS() {
       TEXT_FIELDS.forEach((k) => {
         payload[k] = form[k];
       });
-      Object.assign(payload, imageColumns(finalItems, paths));
+      Object.assign(payload, imageColumns(finalItems, paths), { keywords, keywordsen, ogimage });
 
       if (editingId) await updateArticle(editingId, payload, baseUpdated);
       else await createArticle(payload);
       uploaded.length = 0;
 
       clearDraft(editingId);
-      const stale = removedPaths(originalPaths, paths);
+      const stale = removedPaths(
+        [...originalPaths, baseOg].filter(Boolean),
+        [...paths, ogimage].filter(Boolean)
+      );
       const cleanup = await removeArticleFiles(stale);
       const expected = articleFilePaths(stale).length;
       if (cleanup.error || cleanup.removed < expected) {
         setNotice(
           `Artykuł zapisany. Nie udało się usunąć ${expected - cleanup.removed} starych plików ze Storage ` +
-            '(sprawdź uprawnienia usuwania w Supabase).'
+            '(sprawdź uprawnienia usuwania w Supabase).' +
+            ogWarning
         );
       } else {
-        setNotice(editingId ? 'Zapisano zmiany.' : 'Dodano artykuł.');
+        setNotice((editingId ? 'Zapisano zmiany.' : 'Dodano artykuł.') + ogWarning);
       }
       await load();
       resetEditor(null, freshForm(user?.email || ''), [], null);
@@ -369,6 +444,8 @@ export default function ArticlesCMS() {
     subtitle: `${uid}-subtitle`,
     titleen: `${uid}-titleen`,
     subtitleen: `${uid}-subtitleen`,
+    keywords: `${uid}-keywords`,
+    keywordsen: `${uid}-keywordsen`,
     published: `${uid}-published`,
     publishedHelp: `${uid}-published-help`,
   };
@@ -387,7 +464,7 @@ export default function ArticlesCMS() {
         </div>
       )}
       {loading && rows.length === 0 ? (
-        <div>Ładowanie…</div>
+        <Skeleton variant="list" count={4} />
       ) : rows.length === 0 ? (
         <div className="cms-empty">Brak artykułów.</div>
       ) : (
@@ -512,7 +589,7 @@ export default function ArticlesCMS() {
               aria-describedby={`${ids.title}-count`}
               required
             />
-            <CharCount id={`${ids.title}-count`} value={form.title} hint={TITLE_HINT} />
+            <CharCount id={`${ids.title}-count`} value={form.title} hint={ARTICLE_EDITOR.titleHint} />
           </div>
           <div className="cms-labelWrap">
             <label className="cms-label" htmlFor={ids.subtitle}>
@@ -525,7 +602,11 @@ export default function ArticlesCMS() {
               onChange={setField('subtitle')}
               aria-describedby={`${ids.subtitle}-count`}
             />
-            <CharCount id={`${ids.subtitle}-count`} value={form.subtitle} hint={SUBTITLE_HINT} />
+            <CharCount
+              id={`${ids.subtitle}-count`}
+              value={form.subtitle}
+              hint={ARTICLE_EDITOR.subtitleHint}
+            />
           </div>
 
           <Suspense fallback={<p className="cms-helperXs">Ładowanie edytora…</p>}>
@@ -535,6 +616,17 @@ export default function ArticlesCMS() {
               onChange={(html) => setForm((f) => ({ ...f, content: html }))}
             />
           </Suspense>
+
+          <KeywordsField
+            id={ids.keywords}
+            label="Słowa kluczowe"
+            value={form.keywords}
+            onChange={(v) => setForm((f) => ({ ...f, keywords: v }))}
+          />
+          <p className="cms-helperXs">
+            Trafiają do danych strukturalnych artykułu (schema.org), tagów podglądu linku i kategorii w RSS.
+            Google nie bierze pod uwagę znacznika meta keywords, więc ważniejsze są tytuł, podtytuł i treść.
+          </p>
 
           <details className="cms-gapTop">
             <summary className="cms-detailsSummary">Wersja EN</summary>
@@ -550,7 +642,7 @@ export default function ArticlesCMS() {
                   onChange={setField('titleen')}
                   aria-describedby={`${ids.titleen}-count`}
                 />
-                <CharCount id={`${ids.titleen}-count`} value={form.titleen} hint={TITLE_HINT} />
+                <CharCount id={`${ids.titleen}-count`} value={form.titleen} hint={ARTICLE_EDITOR.titleHint} />
               </div>
               <div className="cms-labelWrap">
                 <label className="cms-label" htmlFor={ids.subtitleen}>
@@ -563,7 +655,11 @@ export default function ArticlesCMS() {
                   onChange={setField('subtitleen')}
                   aria-describedby={`${ids.subtitleen}-count`}
                 />
-                <CharCount id={`${ids.subtitleen}-count`} value={form.subtitleen} hint={SUBTITLE_HINT} />
+                <CharCount
+                  id={`${ids.subtitleen}-count`}
+                  value={form.subtitleen}
+                  hint={ARTICLE_EDITOR.subtitleHint}
+                />
               </div>
               <Suspense fallback={<p className="cms-helperXs">Ładowanie edytora…</p>}>
                 <RichTextEditor
@@ -573,6 +669,13 @@ export default function ArticlesCMS() {
                   onChange={(html) => setForm((f) => ({ ...f, contenten: html }))}
                 />
               </Suspense>
+              <KeywordsField
+                id={ids.keywordsen}
+                label="Słowa kluczowe (EN)"
+                lang="en"
+                value={form.keywordsen}
+                onChange={(v) => setForm((f) => ({ ...f, keywordsen: v }))}
+              />
             </div>
           </details>
 

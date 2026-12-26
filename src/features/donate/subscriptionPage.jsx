@@ -1,6 +1,7 @@
 import Seo from '../../shared/components/Seo.jsx';
 import { useTranslations } from '../../shared/i18n/useTranslations.js';
 import { CONTACT_EMAIL, SITE_URL } from '../../shared/config/site.js';
+import { reportError } from '../../shared/lib/reportError.js';
 
 /** Link logowania do portalu klienta Stripe; przyjmowane sa tylko adresy https://billing.stripe.com. */
 function portalLoginUrl() {
@@ -12,7 +13,10 @@ function portalLoginUrl() {
   } catch {
     // Nieprawidlowy adres: strona pokaze kontakt e-mail.
   }
-  console.error('VITE_STRIPE_PORTAL_LOGIN_URL musi byc adresem https://billing.stripe.com/...');
+  reportError(
+    'config',
+    new Error('VITE_STRIPE_PORTAL_LOGIN_URL musi byc adresem https://billing.stripe.com/...')
+  );
   return null;
 }
 

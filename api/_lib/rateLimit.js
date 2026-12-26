@@ -24,7 +24,7 @@ let warnedNoUpstash = false;
  * Zwraca true po przekroczeniu limitu. Bez Upstash (brak konfiguracji lub blad) licznik dziala w pamieci
  * jednej instancji, chyba ze failClosed = true: wtedy rzuca blad RateLimitUnavailable.
  */
-export async function isLimited(key, { max = 5, windowSec = 60, failClosed = false } = {}) {
+async function isLimited(key, { max = 5, windowSec = 60, failClosed = false } = {}) {
   let failure = null;
   try {
     // Klucz dostaje TTL przed zwiekszeniem licznika, wiec blad drugiego wywolania nie blokuje go na stale.
@@ -62,7 +62,7 @@ export async function isLimited(key, { max = 5, windowSec = 60, failClosed = fal
   return entry.count > max;
 }
 
-export const clientIp = clientIpOf;
+const clientIp = clientIpOf;
 
 /**
  * Sprawdza limit z RATE_LIMITS[name]; przy przekroczeniu odpowiada 429 i zwraca true.

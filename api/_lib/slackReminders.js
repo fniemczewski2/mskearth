@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon';
+import { SLACK_REMINDERS, SLACK_TIMEOUT_MS } from './config.js';
 
 // Harmonogram z vercel.json (crons): poniedzialki 10:00 UTC. Test pilnuje, zeby obie wartosci byly zgodne.
 export const SLACK_CRON_SCHEDULE = '0 10 * * 1';
@@ -8,11 +9,9 @@ const TIMEZONE = 'Europe/Warsaw';
 // Poniedzialek, od ktorego liczone sa tygodnie; wysylka w tygodniach o parzystym numerze.
 const WEEK_ZERO = Date.UTC(2024, 0, 8);
 const WEEK_MS = 7 * 86_400_000;
-const SLACK_TIMEOUT_MS = 8000;
-const NAME_CONCURRENCY = 5;
 
 // Opcje kolumny statusu liczone jako zadanie otwarte (Do zrobienia, W trakcie, Zawieszone).
-export const OPEN_STATUS_VALUES = new Set(['OptHLOTJ6CC', 'OptNYET7N6L', 'OptHERGQPA4']);
+const OPEN_STATUS_VALUES = new Set(['OptHLOTJ6CC', 'OptNYET7N6L', 'OptHERGQPA4']);
 export const OPEN_STATUS_LABEL = 'Do zrobienia, W trakcie lub Zawieszone';
 
 export const SLACK_USER_ID_RE = /^[UW][A-Z0-9]{6,20}$/;
@@ -40,7 +39,7 @@ export function slackConfig() {
   return config;
 }
 
-export async function slackApi(config, method, body) {
+async function slackApi(config, method, body) {
   const res = await fetch(`https://slack.com/api/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json; charset=utf-8', Authorization: `Bearer ${config.token}` },
@@ -147,7 +146,7 @@ export async function resolveNames(config, userIds) {
       }
     }
   };
-  await Promise.all(Array.from({ length: NAME_CONCURRENCY }, worker));
+  await Promise.all(Array.from({ length: SLACK_REMINDERS.nameConcurrency }, worker));
   return { names, error };
 }
 

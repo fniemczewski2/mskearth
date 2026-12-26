@@ -1,6 +1,7 @@
+import { ARTICLE_EDITOR } from '../../../../shared/config/site.js';
 // Logika listy obrazow artykulu niezalezna od Reacta (testowana w articleImages.test.js).
 
-export const MAX_IMAGES = 10;
+export const MAX_IMAGES = ARTICLE_EDITOR.maxImages;
 export const ARTICLE_IMAGE_PREFIX = 'articles';
 
 let seq = 0;

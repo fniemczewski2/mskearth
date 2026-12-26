@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { v4 as uuid } from 'uuid';
 
 import { supabase } from '../supabaseClient.js';
-import { STORAGE_BUCKET } from '../../shared/config/site.js';
+import { STORAGE_BUCKET, UPLOAD_LIMITS } from '../../shared/config/site.js';
 
 const KINDS = {
   image: {
@@ -12,12 +12,12 @@ const KINDS = {
       ['image/webp', 'webp'],
       ['image/avif', 'avif'],
     ]),
-    maxBytes: 8 * 1024 * 1024,
+    maxBytes: UPLOAD_LIMITS.imageMaxBytes,
     typeError: 'dozwolone formaty to JPG, PNG, WebP i AVIF.',
   },
   pdf: {
     types: new Map([['application/pdf', 'pdf']]),
-    maxBytes: 20 * 1024 * 1024,
+    maxBytes: UPLOAD_LIMITS.pdfMaxBytes,
     typeError: 'dozwolony format to PDF.',
   },
 };

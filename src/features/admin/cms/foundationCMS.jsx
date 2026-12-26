@@ -11,6 +11,7 @@ import {
   deleteFoundationBoardMember,
 } from '../../foundation/db/foundationBoard.js';
 import { fetchFinancialReports, createFinancialReport } from '../../foundation/db/financialReports.js';
+import Skeleton from '../../../shared/components/Skeleton.jsx';
 
 const emptyMember = {
   name: '',
@@ -113,7 +114,7 @@ function BoardMembersCMS() {
       <section>
         {err && <div className="cms-error">{err}</div>}
         {loading ? (
-          <div>Ładowanie…</div>
+          <Skeleton variant="list" count={4} />
         ) : rows.length === 0 ? (
           <div className="cms-empty">Brak pozycji.</div>
         ) : (
@@ -352,7 +353,7 @@ function FinancialReportsCMS() {
       <section>
         {err && <div className="cms-error">{err}</div>}
         {loading ? (
-          <div>Ładowanie…</div>
+          <Skeleton variant="list" count={4} />
         ) : rows.length === 0 ? (
           <div className="cms-empty">Brak sprawozdań.</div>
         ) : (

@@ -2,16 +2,15 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom';
 
 import Seo from '../../shared/components/Seo.jsx';
-import { EMAIL_RE, REQUEST_TIMEOUT_MS, SITE_URL } from '../../shared/config/site.js';
+import { API_ROUTES, EMAIL_RE, REQUEST_TIMEOUT_MS, SITE_URL } from '../../shared/config/site.js';
 import { getCaptchaToken } from '../../shared/lib/captcha.js';
 import { useTranslations } from '../../shared/i18n/useTranslations.js';
 import { fetchPublicSurvey } from './db/surveys.js';
 import { formatDay, groupByDate, isSelectable } from './slots.js';
 import './survey.css';
 import Honeypot from '../../shared/components/Honeypot.jsx';
-import Loader from '../../shared/components/Loader.jsx';
-
-const BOOK_URL = '/api/survey-book';
+import Skeleton from '../../shared/components/Skeleton.jsx';
+import { reportError } from '../../shared/lib/reportError.js';
 
 export default function SurveyPage() {
   const { slug } = useParams();
@@ -49,7 +48,7 @@ export default function SurveyPage() {
       });
       return data;
     } catch (err) {
-      console.error('Survey load error:', err);
+      reportError('survey.load', err);
       setLoadErr(true);
       return undefined;
     }
@@ -118,7 +117,7 @@ export default function SurveyPage() {
     const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
       const captcha = await getCaptchaToken({ signal: controller.signal });
-      const resp = await fetch(BOOK_URL, {
+      const resp = await fetch(API_ROUTES.surveyBook, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' },
         body: JSON.stringify({
@@ -168,7 +167,7 @@ export default function SurveyPage() {
     return (
       <main className="survey">
         {seo}
-        <Loader />
+        <Skeleton variant="page" />
       </main>
     );
   }

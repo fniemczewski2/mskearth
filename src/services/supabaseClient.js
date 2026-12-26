@@ -28,10 +28,6 @@ export function toPublicUrl(pathOrUrl, bucket = STORAGE_BUCKET, transform) {
   return data?.publicUrl ?? '';
 }
 
-export async function signOut() {
-  return supabase.auth.signOut();
-}
-
 export async function checkIsAdmin() {
   const { data, error } = await supabase.rpc('is_admin');
   if (error) return false;

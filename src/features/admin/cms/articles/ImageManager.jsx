@@ -4,12 +4,12 @@ import PropTypes from 'prop-types';
 import { assertAllowedFile } from '../../../../services/storage/useUploadFiles.js';
 import { MAX_IMAGES, itemFromFile, moveItem } from './articleImages.js';
 import { fetchImageBlob, processImage } from './imageProcessing.js';
+import { ARTICLE_EDITOR, UPLOAD_LIMITS } from '../../../../shared/config/site.js';
 
 // Kadrowanie (react-easy-crop) ladowane dopiero po kliknieciu "Kadruj".
 const CropDialog = lazy(() => import('./CropDialog.jsx'));
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
-const PREVIEW_SIDE = 480;
 
 /**
  * Lista obrazow artykulu: alt i podpis dla kazdego obrazu, kolejnosc (pierwszy = okladka),
@@ -123,7 +123,10 @@ export default function ImageManager({ items, onChange, errors = {}, disabled = 
     try {
       let previewUrl = url;
       if (result) {
-        const preview = await processImage(sourceFile, { crop: result.area, maxSide: PREVIEW_SIDE });
+        const preview = await processImage(sourceFile, {
+          crop: result.area,
+          maxSide: ARTICLE_EDITOR.thumbnailSide,
+        });
         previewUrl = track(URL.createObjectURL(preview.file));
       }
       const it = items[index];
@@ -161,8 +164,10 @@ export default function ImageManager({ items, onChange, errors = {}, disabled = 
         Obrazy ({items.length}/{MAX_IMAGES})
       </legend>
       <p className="cms-helperXs">
-        Pierwszy obraz jest okładką artykułu. Przed wysłaniem każdy plik jest zmniejszany do 2000 px na
-        dłuższym boku i zapisywany jako WebP. Pliki trafiają na serwer dopiero po kliknięciu „Zapisz”.
+        Pierwszy obraz jest okładką artykułu. Do podglądu linku (Facebook, LinkedIn, komunikatory) okładka
+        jest przycinana od środka do 1200×630 px; żeby wybrać kadr samodzielnie, wykadruj ją w proporcji
+        1,91:1. Przed wysłaniem każdy plik jest zmniejszany do {ARTICLE_EDITOR.maxImageSide} px na dłuższym
+        boku i zapisywany jako WebP. Pliki trafiają na serwer dopiero po kliknięciu „Zapisz”.
       </p>
 
       {errors.list && (
@@ -299,7 +304,9 @@ export default function ImageManager({ items, onChange, errors = {}, disabled = 
 
       {items.length < MAX_IMAGES && (
         <label className="cms-labelWrap">
-          <span className="cms-label">Dodaj obrazy (JPG, PNG, WebP, AVIF, maks. 8 MB)</span>
+          <span className="cms-label">
+            Dodaj obrazy (JPG, PNG, WebP, AVIF, maks. {UPLOAD_LIMITS.imageMaxBytes / 1024 / 1024} MB)
+          </span>
           <input
             type="file"
             multiple

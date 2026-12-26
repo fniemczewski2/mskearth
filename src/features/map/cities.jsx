@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 
-import Loader from '../../shared/components/Loader.jsx';
+import Skeleton from '../../shared/components/Skeleton.jsx';
 import useQuery from '../../shared/hooks/useQuery.js';
 import { safeHref } from '../../shared/lib/safeHref.js';
 import { fetchCitiesByVoivodeship } from './db/cities.js';
@@ -39,11 +39,11 @@ function Cities({ selectedRegion = null, onSelectCity, selectedCity = null }) {
       </h2>
 
       <div aria-busy={cityLoading ? 'true' : 'false'}>
-        {cityLoading && <Loader label={c.loading ?? 'Ładowanie miast…'} />}
+        {cityLoading && <Skeleton variant="chips" count={6} label={c.loading ?? 'Ładowanie miast…'} />}
         {!cityLoading && cityList.length > 0 && (
           <ul className="citiesInRegion">
-            {cityList.map((city) => (
-              <li key={city.id || city.name}>
+            {cityList.map((city, i) => (
+              <li key={city.id || city.name} className="stagger-item" style={{ '--i': i }}>
                 <button
                   type="button"
                   onClick={() => onSelectCity?.(city)}
@@ -102,7 +102,7 @@ function Cities({ selectedRegion = null, onSelectCity, selectedCity = null }) {
               )}
 
               <div className="peopleData" aria-busy={peopleLoading ? 'true' : 'false'}>
-                {peopleLoading && <Loader />}
+                {peopleLoading && <Skeleton variant="cards" count={2} />}
                 {!peopleLoading && peopleError && (
                   <p role="alert">{c.loadError ?? 'Nie udało się wczytać kontaktów.'}</p>
                 )}
@@ -110,8 +110,8 @@ function Cities({ selectedRegion = null, onSelectCity, selectedCity = null }) {
                   <>
                     <p>{c.contactPeople || 'Osoby kontaktowe:'}</p>
                     <ul>
-                      {contactPeople.map((person) => (
-                        <li key={person.id || person.name}>
+                      {contactPeople.map((person, i) => (
+                        <li key={person.id || person.name} className="stagger-item" style={{ '--i': i }}>
                           <p className="personDetails">
                             <i className="bi bi-person-fill" aria-hidden="true" />
                             {person.name}

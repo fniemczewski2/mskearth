@@ -30,6 +30,29 @@ export const UPSTREAM_TIMEOUT_MS = 10_000;
 export const UPSTASH_TIMEOUT_MS = 2000;
 export const STRIPE_TIMEOUT_MS = 15_000;
 export const MEMORY_LIMIT_MAX_KEYS = 5000;
+export const SLACK_TIMEOUT_MS = 8000;
+export const CAPTCHA_TOKEN_MAX_LENGTH = 2048;
+
+export const SEO_DESCRIPTION_LENGTH = 155;
+export const OG_IMAGE_SIZE = { width: 1200, height: 630 };
+export const RSS_FEED = { limit: 20, summaryLength: 400, cacheSeconds: 900 };
+
+/** Jak dlugo link z potwierdzenia wplaty otwiera panel zarzadzania subskrypcja. */
+export const MANAGE_LINK_TTL_SECONDS = 24 * 60 * 60;
+export const FINANCE_MAX_SUBSCRIPTIONS = 1000;
+
+export const SURVEY_REMINDERS = {
+  queryChunk: 200,
+  sendConcurrency: 4,
+  // Zapas czasu na odpowiedz przed limitem funkcji; reszta przypomnien pojdzie w nastepnym uruchomieniu.
+  timeBudgetMs: 45_000,
+};
+
+export const SLACK_REMINDERS = {
+  nameConcurrency: 5,
+  // Ponowna reczna wysylka w tym czasie wymaga potwierdzenia (ochrona przed podwojnym kliknieciem).
+  repeatGuardMs: 10 * 60 * 1000,
+};
 
 // Zmien wersje, gdy zmieni sie tresc zgody/klauzuli na stronie ankiety.
 export const SURVEY_CONSENT_VERSION = 'survey-2026-10';

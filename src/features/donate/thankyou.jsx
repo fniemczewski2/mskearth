@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Seo from '../../shared/components/Seo.jsx';
 import { format, useTranslations } from '../../shared/i18n/useTranslations.js';
 import { SITE_URL } from '../../shared/config/site.js';
+import { reportError } from '../../shared/lib/reportError.js';
 
 const PLATFORMS = [
   { id: 'facebook', name: 'Facebook', icon: 'bi-facebook' },
@@ -26,7 +27,7 @@ export default function ThankYou() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sessionId }),
-    }).catch((err) => console.error('Checkout confirm error:', err));
+    }).catch((err) => reportError('checkout.confirm', err));
   }, [sessionId]);
 
   // Link z potwierdzenia otwiera portal Stripe bez logowania; serwer sprawdza sesje i jej wiek.

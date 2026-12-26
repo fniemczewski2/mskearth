@@ -2,10 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useTranslations } from '../shared/i18n/useTranslations.js';
 import { fetchClimateClock } from './climateClockApi.js';
-
-const ABS_SPEED = 80;
-const MIN_DURATION = 20;
-const MAX_DURATION = 180;
+import { reportError } from '../shared/lib/reportError.js';
+import { NEWS_TICKER } from '../shared/config/site.js';
 
 function NewsGroup({ items, duplicate = false, groupRef, newTabLabel }) {
   return (
@@ -58,7 +56,7 @@ export default function ClimateNewsBar() {
         const items = mods?.newsfeed_1?.newsfeed ?? [];
         if (active) setFeed(items.filter(Boolean));
       })
-      .catch((err) => console.error('ClimateNewsBar fetch error:', err));
+      .catch((err) => reportError('climate.news', err));
     return () => {
       active = false;
     };
@@ -72,7 +70,10 @@ export default function ClimateNewsBar() {
     const compute = () => {
       const groupWidth = Math.ceil(groupEl.getBoundingClientRect().width);
       if (!groupWidth) return;
-      const seconds = Math.min(MAX_DURATION, Math.max(MIN_DURATION, groupWidth / ABS_SPEED));
+      const seconds = Math.min(
+        NEWS_TICKER.maxDurationSec,
+        Math.max(NEWS_TICKER.minDurationSec, groupWidth / NEWS_TICKER.speedPxPerSec)
+      );
       trackEl.style.setProperty('--duration', `${seconds}s`);
     };
 

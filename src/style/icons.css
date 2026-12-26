@@ -147,6 +147,9 @@
 .bi-rocket-takeoff::before {
   content: '\f845';
 }
+.bi-rss-fill::before {
+  content: '\f521';
+}
 .bi-send-check-fill::before {
   content: '\f6b2';
 }

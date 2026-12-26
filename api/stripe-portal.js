@@ -5,8 +5,9 @@ import { applyCors } from './_lib/cors.js';
 import { log } from './_lib/log.js';
 import { msg } from './_lib/messages.js';
 import { rejectIfLimited } from './_lib/rateLimit.js';
-import { CHECKOUT_SESSION_RE, MANAGE_LINK_TTL_SECONDS, getStripe } from './_lib/stripe.js';
+import { CHECKOUT_SESSION_RE, getStripe } from './_lib/stripe.js';
 import { buildPortalReturnUrl } from './_lib/urls.js';
+import { MANAGE_LINK_TTL_SECONDS } from './_lib/config.js';
 
 const BodySchema = z.object({
   sessionId: z.string().trim().regex(CHECKOUT_SESSION_RE),

@@ -2,7 +2,7 @@ import Goals from './goals.jsx';
 import Seo from '../../shared/components/Seo.jsx';
 import { useTranslations } from '../../shared/i18n/useTranslations.js';
 import { SITE_URL } from '../../shared/config/site.js';
-import Loader from '../../shared/components/Loader.jsx';
+import Skeleton from '../../shared/components/Skeleton.jsx';
 
 export default function About() {
   const { t, lang, ready } = useTranslations();
@@ -24,7 +24,7 @@ export default function About() {
           <span className="section-divider" aria-hidden="true" />
         </div>
 
-        {!ready && <Loader />}
+        {!ready && <Skeleton variant="text" />}
 
         {ready && paragraphs.length === 0 && (
           <p role="alert">{t.about_error ?? 'Nie udało się wczytać treści.'}</p>

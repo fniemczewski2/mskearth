@@ -1,7 +1,7 @@
 // Czysta logika slotow: bez zaleznosci od React/Supabase.
 import { INTL_LOCALE } from '../../shared/config/site.js';
 
-export const MAX_SLOTS_PER_WINDOW = 100;
+const MAX_SLOTS_PER_WINDOW = 100;
 
 export function toMinutes(hhmm) {
   const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm ?? ''));
@@ -12,7 +12,7 @@ export function toMinutes(hhmm) {
   return h * 60 + min;
 }
 
-export function fromMinutes(total) {
+function fromMinutes(total) {
   const h = String(Math.floor(total / 60)).padStart(2, '0');
   const m = String(total % 60).padStart(2, '0');
   return `${h}:${m}`;

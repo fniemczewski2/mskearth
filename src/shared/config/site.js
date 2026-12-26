@@ -40,8 +40,6 @@ export const DONATION = {
   presets: [20, 50, 100],
   barPresets: [30, 50, 100],
   barDefaultAmount: 50,
-  fallbackGoal: 10_000,
-  statsPollMs: 60_000,
 };
 
 export const CONTACT_LIMITS = { subject: 150, message: 5000 };
@@ -50,3 +48,37 @@ export const REQUEST_TIMEOUT_MS = 15_000;
 export const NEWS_PAGE_SIZE = 12;
 export const ADMIN_PAGE_SIZE = 25;
 export const QUERY_STALE_MS = 60_000;
+export const NEWS_PREVIEW_LENGTH = 200;
+
+export const API_ROUTES = {
+  contact: '/api/contact',
+  newsletter: '/api/newsletter-subscribe',
+  surveyBook: '/api/survey-book',
+  finance: '/api/finance',
+  slackReminders: '/api/slack-reminders',
+};
+
+export const CLIMATE_CLOCK = {
+  url: 'https://api.climateclock.world/v2/widget/clock.json',
+  maxAttempts: 3,
+  retryBaseMs: 1000,
+  timeoutMs: 8000,
+};
+
+export const NEWS_TICKER = { speedPxPerSec: 80, minDurationSec: 20, maxDurationSec: 180 };
+
+export const UPLOAD_LIMITS = { imageMaxBytes: 8 * 1024 * 1024, pdfMaxBytes: 20 * 1024 * 1024 };
+
+export const ARTICLE_EDITOR = {
+  titleHint: 60,
+  subtitleHint: 155,
+  draftDelayMs: 1500,
+  draftMaxAgeDays: 30,
+  maxImages: 10,
+  maxImageSide: 2000,
+  imageQuality: 0.85,
+  thumbnailSide: 480,
+  maxKeywords: 10,
+  maxKeywordLength: 40,
+  ogImage: { width: 1200, height: 630 },
+};

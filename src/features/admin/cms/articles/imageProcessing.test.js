@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { baseName, clampArea, fitWithin } from './imageProcessing.js';
+import { baseName, clampArea, coverArea, fitWithin } from './imageProcessing.js';
 
 describe('imageProcessing', () => {
   it('zmniejsza do 2000 px na dluzszym boku i nie powieksza', () => {
@@ -22,5 +22,11 @@ describe('imageProcessing', () => {
   it('tworzy bezpieczna nazwe pliku', () => {
     expect(baseName('Zdjęcie z marszu (1).JPG')).toBe('Zdjęcie-z-marszu-1');
     expect(baseName('.png')).toBe('obraz');
+  });
+
+  it('przycina od srodka do proporcji okladki 1200x630', () => {
+    expect(coverArea(2000, 1125, 1200, 630)).toEqual({ x: 0, y: 38, width: 2000, height: 1050 });
+    expect(coverArea(1000, 1000, 1200, 630)).toEqual({ x: 0, y: 238, width: 1000, height: 525 });
+    expect(coverArea(4000, 1000, 1200, 630)).toEqual({ x: 1048, y: 0, width: 1905, height: 1000 });
   });
 });

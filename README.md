@@ -80,8 +80,7 @@ Serwis nie ma endpointu webhooka ani zmiennej `STRIPE_WEBHOOK_SECRET`. Po płatn
 Skutki braku webhooka:
 
 - wpłata jest księgowana w bazie tylko wtedy, gdy darczyńca wróci na stronę podziękowania; jeśli zamknie kartę wcześniej, wiersz zostaje ze statusem `pending` (pieniądze są w Stripe);
-- kolejne miesięczne pobrania wpłat cyklicznych nie trafiają do tabeli `donations`; ich stan pokazuje panel `/admin/finanse` prosto ze Stripe;
-- pasek zbiórki (`donation_stats`) liczy tylko wpłaty zaksięgowane w bazie.
+- kolejne miesięczne pobrania wpłat cyklicznych nie trafiają do tabeli `donations`; ich stan pokazuje panel `/admin/finanse` prosto ze Stripe.
 
 Wpłata cykliczna: przycisk „Zarządzaj wpłatą cykliczną" na stronie podziękowania (`api/stripe-portal`) działa 24 godziny od utworzenia sesji i ma limit 10 prób na godzinę z adresu IP. Limit wymaga Upstash Redis: bez niego endpoint odpowiada 503 (fail-closed). To samo dotyczy `api/finance`.
 
@@ -118,6 +117,14 @@ Migracja `20261213120000_articles_editor.sql` **musi być wdrożona przed kodem*
 
 W panelu: edytor Tiptap (akapit, H3–H5, pogrubienie, link, linia pozioma, widok HTML), osobny alt i podpis każdego obrazu, kolejność przyciskami (pierwszy obraz = okładka), kadrowanie (react-easy-crop), zmniejszanie do 2000 px i WebP przed wysłaniem, wysyłka plików dopiero przy zapisie, planowanie publikacji, podgląd i szkic w `localStorage` (`msk-article-draft:<id>`, usuwany po 30 dniach). Edytor i kadrowanie ładują się osobno, tylko w panelu.
 
+### Słowa kluczowe, podgląd linków i RSS
+
+Migracja `20261214120000_articles_seo.sql` (wdrożyć przed kodem) dodaje `keywords`, `keywordsen` (maks. 10) i `ogimage`.
+
+- **Słowa kluczowe** trafiają do `<meta name="keywords">`, `article:tag`, `keywords` w JSON-LD `NewsArticle` i `<category>` w RSS. Google nie używa meta keywords w rankingu; liczą się tytuł, podtytuł (opis) i treść.
+- **Podgląd linku:** przy zapisie artykułu panel tworzy z okładki plik JPEG 1200×630 (`articles/…jpg`, kolumna `ogimage`), bo części serwisów nie wyświetla WebP. Roboty serwisów społecznościowych dostają metadane z `api/page-meta.js` (`og:image` z wymiarami, typem i altem). Starsze artykuły bez `ogimage` używają pierwszego obrazu, dopóki nie zostaną ponownie zapisane w panelu. Facebook i LinkedIn przechowują podgląd w pamięci podręcznej: po zmianie okładki odśwież go w [Sharing Debugger](https://developers.facebook.com/tools/debug/) i [Post Inspector](https://www.linkedin.com/post-inspector/).
+- **RSS:** `https://msk.earth/pl/rss.xml` (także `/rss.xml`) i `https://msk.earth/en/rss.xml`, funkcja `api/rss.js`, 20 najnowszych opublikowanych artykułów, cache 15 min. Kanał angielski pomija artykuły bez wersji EN. Funkcji w `api/` jest teraz 11 z 12 dozwolonych na planie Hobby.
+
 ### Logowanie do panelu przez Google
 
 Panel (`/admin`) ma przycisk „Zaloguj przez Google”. Przez Google wejdą tylko konta z domen **@msk.earth** i **@fpmsk.org.pl** - sprawdza to przeglądarka (`src/features/admin/allowedDomains.js`) i serwer (hook Supabase `public.hook_admin_google_domains`). Każde konto Google z tych domen **automatycznie dostaje uprawnienia administratora** - trigger w bazie dopisuje je do tabeli `admins` przy pierwszym logowaniu przez Google. Logowanie hasłem jest wyłączone: formularz go nie ma, a `api/_lib/adminAuth.js` i panel odrzucają sesje bez `amr: oauth`. Wyłącz też dostawcę Email w Supabase (Authentication → Sign In / Providers → Email), żeby API Supabase Auth nie przyjmowało haseł. Gdy ktoś odchodzi z organizacji, wyłącz jego konto w Google Workspace i usuń wiersz z `admins`.
@@ -135,7 +142,7 @@ Jednorazowa konfiguracja:
 
 Zasady, na których stoi model dostępu:
 
-- Tabela `donations` jest niedostępna dla przeglądarki. Zapisuje do niej wyłącznie serwer kluczem `service_role`. Statystyki zbiórki czyta się z widoku `donation_stats`, który zwraca trzy liczby zamiast wierszy z danymi darczyńców.
+- Tabela `donations` jest niedostępna dla przeglądarki. Zapisuje do niej wyłącznie serwer kluczem `service_role`.
 - Panel administracyjny sprawdza funkcję `is_admin()`. Sama sesja nie wystarcza.
 - Treści publiczne filtrują polityki RLS (`accepted = true and published is not null`), nie tylko zapytanie w kliencie.
 
@@ -206,6 +213,10 @@ Stałe (adresy, języki, limity kwot i długości pól, rozmiary stron list) są
 - **Błąd 404:** `vercel.json` przepisuje na aplikację tylko znane ścieżki. Pozostałe adresy dostają `404.html` z kodem 404. Nową stronę trzeba dopisać w `App.jsx`, w `rewrites` w `vercel.json` i w `PUBLIC_PATHS` (`site.js`).
 - **Formularze:** każdy formularz ma walidację zod po stronie serwera, limit zapytań, pole-pułapkę i Cloudflare Turnstile. Żądania z obcych domen (nagłówek `Origin`) są odrzucane.
 - **Cookies i analityka:** wybór zapisuje się w `localStorage` (`msk-cookie-consent`). Link „Ustawienia cookies” w stopce otwiera baner ponownie.
+- **Stałe i limity:** wartości używane w przeglądarce są w `src/shared/config/site.js` (m.in. `API_ROUTES`, `ARTICLE_EDITOR`, `UPLOAD_LIMITS`, `NEWS_TICKER`), a po stronie serwera w `api/_lib/config.js` (limity zapytań, czasy oczekiwania, `SURVEY_REMINDERS`, `SLACK_REMINDERS`).
+- **Błędy w przeglądarce:** zgłasza się je przez `reportError` (`src/shared/lib/reportError.js`). W trybie deweloperskim trafiają do konsoli, w produkcji konsola zostaje czysta.
+- **Ładowanie i animacje:** w trakcie pobierania danych widoki pokazują szkielet treści (`Skeleton`), kolejne elementy list pojawiają się z opóźnieniem (`.stagger-item`), a przejście z listy aktualności do artykułu przesuwa okładkę i tytuł (View Transitions API, `TransitionLink`). Przy ustawieniu „ogranicz ruch” animacje są wyłączone.
+- **Kolory:** paleta w `src/style/parts/01-tokens.css` jest zapisana w OKLCH; mieszanie kolorów (`color-mix`) też odbywa się w przestrzeni OKLCH. Strony osadzeń importują te same tokeny (`src/style/embed/base.css`).
 - **Ikony:** `src/style/icons.css` i `public/fonts/msk-icons.woff2` zawierają tylko ikony znalezione w kodzie i tłumaczeniach. Po użyciu nowej klasy `bi-*` uruchom `npm run icons`.
 
 ## Osadzenia u partnerów

@@ -163,7 +163,6 @@
     "recurring": "Monthly",
     "monthlySuffix": " / month",
     "paymentType": "Donation type",
-    "progress": "{current} of {goal} raised",
     "openCheckout": "If the payment page didn't open, click here",
     "recurringHint": "You can cancel at any time on the",
     "recurringLink": "monthly donation page"
@@ -199,6 +198,7 @@
   },
   "news": {
     "h1": "News",
+    "rss": "RSS feed",
     "more": "Read more",
     "empty": "No posts yet. Check back soon.",
     "loadError": "Could not load the news.",
@@ -545,6 +545,7 @@
     "manageChange": "Change time slots",
     "manageYours": "Your slot",
     "manageSave": "Save changes",
+    "manageSaveHint": "Select or clear a time slot to save changes.",
     "manageSaved": "Changes saved.",
     "manageSavedEmail": "Changes saved. We sent a confirmation by email.",
     "manageCancel": "Cancel booking",

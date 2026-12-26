@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import Loader from '../../shared/components/Loader.jsx';
+import Skeleton from '../../shared/components/Skeleton.jsx';
 import useQuery from '../../shared/hooks/useQuery.js';
 import { safeHref } from '../../shared/lib/safeHref.js';
 import { useTranslations } from '../../shared/i18n/useTranslations.js';
@@ -36,7 +36,7 @@ export default function JoinUs() {
       <h2>{j.h2 || 'Dołącz do nas!'}</h2>
 
       <div className="panel joinUs" aria-busy={loading ? 'true' : 'false'}>
-        {loading && <Loader />}
+        {loading && <Skeleton variant="list" count={4} />}
 
         {!loading && err && (
           <p role="alert">{j.loadError ?? 'Nie udało się wczytać danych rekrutacyjnych.'}</p>
@@ -45,7 +45,7 @@ export default function JoinUs() {
         {!loading && !err && (
           <ol className="recruitmentSteps">
             {steps.map((step, i) => (
-              <li className="recruitmentStep" key={`${i}-${step.text}`}>
+              <li className="recruitmentStep stagger-item" style={{ '--i': i }} key={`${i}-${step.text}`}>
                 <span className="recruitmentStepNumber" aria-hidden="true">
                   {i + 1}
                 </span>

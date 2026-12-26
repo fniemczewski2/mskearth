@@ -99,14 +99,74 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 20px;
+  margin-top: 24px;
 }
-.survey-cancelBtn {
-  background: var(--danger-soft);
-  border: 1px solid var(--danger);
+/* Wysoka specyficznosc: nadpisuje globalne style button/[aria-disabled] z style/parts. */
+.survey .survey-manageActions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 1 1 220px;
+  min-height: 52px;
+  margin: 0;
+  padding: 10px 20px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background-image: none;
+  box-shadow: none;
+  font-family: var(--main-font);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  opacity: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition);
+}
+.survey .survey-manageActions > button i {
+  font-size: 1.15em;
+  color: inherit;
+}
+.survey .survey-manageActions > .survey-saveBtn {
+  flex-grow: 2;
+  background-color: var(--green);
+  color: var(--light);
+}
+.survey .survey-manageActions > .survey-saveBtn:hover {
+  background-color: var(--green-deep);
+}
+/* Brak zmian: czytelny stan nieaktywny zamiast wyblaklego przycisku z bialym tekstem. */
+.survey .survey-manageActions > .survey-saveBtn[aria-disabled='true'] {
+  background-color: transparent;
+  border: 2px dashed var(--border);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.survey .survey-manageActions > .survey-cancelBtn {
+  background-color: var(--surface);
+  border-color: var(--danger);
   color: var(--danger-ink);
 }
-.survey-cancelBtn:hover {
-  background: var(--danger);
+.survey .survey-manageActions > .survey-cancelBtn:hover {
+  background-color: var(--danger);
   color: var(--on-dark);
+}
+.survey .survey-manageActions > button[aria-busy='true'],
+.survey .survey-manageActions > .survey-cancelBtn[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+.survey .survey-manageActions > button:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 3px;
+}
+.survey-saveHint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }

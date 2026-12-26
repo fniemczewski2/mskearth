@@ -13,7 +13,7 @@ const MISSING_COLUMN = new Set(['42703', 'PGRST204']);
 
 const hhmm = (time) => String(time ?? '').slice(0, 5);
 
-export function slotStart(slot) {
+function slotStart(slot) {
   return DateTime.fromISO(`${slot.date}T${hhmm(slot.start)}`, { zone: SURVEY_TIMEZONE });
 }
 
@@ -148,8 +148,6 @@ export async function afterBooking(db, { slug, email, slotIds }) {
     return false;
   }
 }
-
-// ---------------------------------------------------------------- przypomnienia
 
 /**
  * Wybiera przypomnienia do wyslania. Przypomnienie "N dni przed" jest nalezne od dnia (strefa Warszawy)

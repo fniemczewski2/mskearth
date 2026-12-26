@@ -7,7 +7,6 @@ import NewsletterForm from '../newsletter/newsletter.jsx';
 import Seo from '../../shared/components/Seo.jsx';
 import { useTranslations } from '../../shared/i18n/useTranslations.js';
 import { SITE_URL } from '../../shared/config/site.js';
-import Loader from '../../shared/components/Loader.jsx';
 
 function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -19,7 +18,6 @@ function Main() {
   const videoRef = useRef(null);
 
   const [isMuted, setIsMuted] = useState(true);
-  const [isLoading, setIsLoading] = useState(true);
   // Uzytkownik moze zatrzymac film (WCAG 2.2.2); przy ograniczonym ruchu nie startuje sam.
   const [userPaused, setUserPaused] = useState(() => prefersReducedMotion());
   const [isPlaying, setIsPlaying] = useState(false);
@@ -123,15 +121,11 @@ function Main() {
           poster="/filmikea-poster.webp"
           width="1280"
           height="720"
-          onCanPlayThrough={() => setIsLoading(false)}
-          onLoadedData={() => setIsLoading(false)}
           aria-label={h.videoLabel ?? 'Film'}
         >
           <source src="/filmikea.webm" type="video/webm" />
           {h.videoFallback ?? 'Twoja przeglądarka nie obsługuje elementu wideo.'}
         </video>
-
-        {isLoading && !userPaused && <Loader />}
 
         <div className="film-controls">
           <button

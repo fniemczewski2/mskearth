@@ -1,4 +1,3 @@
-/* ==== Panel: logowanie przez Google ==== */
 .loginHint {
   margin: 0;
   color: var(--muted);
@@ -19,7 +18,7 @@ button.loginBtn--google:focus {
   color: var(--ink);
 }
 button.loginBtn--google:hover {
-  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+  background: color-mix(in oklch, var(--green) 8%, var(--surface));
   border-color: var(--green);
   color: var(--ink);
 }

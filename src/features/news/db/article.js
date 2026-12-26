@@ -5,7 +5,7 @@ import { articleFilePaths, normalizeMeta } from '../../admin/cms/articles/articl
 const PUBLIC_COLUMNS = `
   id, title, subtitle, content,
   titleen, subtitleen, contenten,
-  imgurl, imgalt, imgmeta, author, created, published,
+  imgurl, imgalt, imgmeta, ogimage, keywords, keywordsen, author, created, published,
   sourcelink, sourcetext, pinned
 `;
 
@@ -20,6 +20,10 @@ function mapArticleRow(a) {
     ...a,
     imgPaths: paths,
     imgurl: urls.filter(Boolean),
+    ogimagePath: a.ogimage ?? null,
+    ogimageUrl: a.ogimage ? toPublicUrl(a.ogimage) : '',
+    keywords: Array.isArray(a.keywords) ? a.keywords : [],
+    keywordsen: Array.isArray(a.keywordsen) ? a.keywordsen : [],
     imgmeta: paths.map((_, i) => normalizeMeta(meta[i], a.imgalt)),
     // Obrazy do wyswietlenia: adres i metadane w tej samej kolejnosci.
     images: paths
@@ -72,7 +76,7 @@ export async function fetchArticles({ limit = ADMIN_PAGE_SIZE, offset = 0 } = {}
   return (data ?? []).map(mapArticleRow);
 }
 
-export class ArticleConflictError extends Error {
+class ArticleConflictError extends Error {
   constructor() {
     super(
       'Ktoś zmienił ten artykuł po otwarciu go do edycji. Twoje zmiany są w szkicu tej przeglądarki: ' +

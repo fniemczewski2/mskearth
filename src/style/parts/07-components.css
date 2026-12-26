@@ -1,5 +1,3 @@
-/* Komponenty wspolne: pole-pulapka, stany bledu i potwierdzenia, baner cookies. */
-
 .honeypot {
   height: 1px;
   left: -9999px;
@@ -9,7 +7,6 @@
   width: 1px;
 }
 
-/* Strony bledu (404, awaria widoku): tresc w jednej wysrodkowanej kolumnie. */
 .errorState {
   align-items: center;
   flex-direction: column;
@@ -76,16 +73,15 @@ a.primaryBtn {
   gap: 12px;
 }
 
-/* Przycisk drugorzedny banera: wyglad i hover jak przyciski miast (.city-chip). */
 .cookie-dialog .cookiesButton--secondary {
   background-color: var(--surface);
   border: 0;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--green) 30%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--green) 30%, transparent);
   color: var(--green);
 }
 
 .cookie-dialog .cookiesButton--secondary:hover {
-  background-color: color-mix(in srgb, var(--green) 10%, var(--surface));
+  background-color: color-mix(in oklch, var(--green) 10%, var(--surface));
   box-shadow: inset 0 0 0 2px var(--green);
   color: var(--green);
 }
@@ -126,4 +122,109 @@ a.primaryBtn {
   flex-direction: column;
   gap: var(--space-2);
   max-width: 720px;
+}
+
+.skeleton {
+  inline-size: 100%;
+}
+.skeleton-body,
+.skeleton-lines,
+.skeleton-card,
+.skeleton-list {
+  display: grid;
+  gap: 12px;
+}
+.skeleton-block {
+  display: block;
+  background-color: color-mix(in oklch, var(--ink) 12%, var(--surface));
+  border-radius: var(--radius-sm);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+.skeleton-line {
+  block-size: 1em;
+}
+.skeleton-heading {
+  block-size: 1.6em;
+}
+.skeleton-media {
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--space-1);
+}
+.skeleton-panel {
+  block-size: 320px;
+  border-radius: var(--radius-lg);
+}
+.skeleton-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+.skeleton-grid--small {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+.skeleton-card {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+.skeleton--news .skeleton-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0;
+}
+.skeleton--news .skeleton-card {
+  inline-size: min(100%, 360px);
+  margin: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--space-2);
+}
+.skeleton-avatar {
+  inline-size: 84px;
+  block-size: 84px;
+  border-radius: 50%;
+  margin-inline: auto;
+}
+.skeleton-row {
+  block-size: 48px;
+}
+.skeleton-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.skeleton-chip {
+  inline-size: 120px;
+  block-size: 44px;
+  border-radius: var(--radius-md);
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Kolejne elementy list pojawiaja sie z narastajacym opoznieniem (najwyzej 8 krokow). */
+.stagger-item {
+  animation: fade-in 420ms var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 60ms);
+}
+
+/* Przejscie lista aktualnosci <-> artykul: wspolne elementy (okladka, tytul) zmieniaja polozenie. */
+::view-transition-group(*) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

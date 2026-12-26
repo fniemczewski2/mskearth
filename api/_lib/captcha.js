@@ -1,8 +1,7 @@
-import { UPSTREAM_TIMEOUT_MS } from './config.js';
+import { CAPTCHA_TOKEN_MAX_LENGTH, UPSTREAM_TIMEOUT_MS } from './config.js';
 import { clientIpOf, log } from './log.js';
 
 const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-const TOKEN_MAX_LENGTH = 2048;
 
 let warnedNoSecret = false;
 
@@ -21,7 +20,7 @@ export async function verifyCaptcha(token, req) {
     return true;
   }
 
-  if (typeof token !== 'string' || !token || token.length > TOKEN_MAX_LENGTH) return false;
+  if (typeof token !== 'string' || !token || token.length > CAPTCHA_TOKEN_MAX_LENGTH) return false;
 
   try {
     const body = new URLSearchParams({ secret, response: token });

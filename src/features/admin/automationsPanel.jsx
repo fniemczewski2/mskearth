@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { useConfirm } from '../../shared/components/ConfirmDialog.jsx';
-import { INTL_LOCALE } from '../../shared/config/site.js';
+import { API_ROUTES, INTL_LOCALE } from '../../shared/config/site.js';
 import { adminRequest } from './adminApi.js';
-
-const SLACK_URL = '/api/slack-reminders';
 
 const when = new Intl.DateTimeFormat(INTL_LOCALE.pl, {
   dateStyle: 'full',
@@ -32,7 +30,6 @@ function runResult(run) {
 
 const personLabel = (user) => user.name ?? user.id;
 
-/** Przypomnienia Slack: stan, podglad odbiorcow i tresci, reczna wysylka, historia przebiegow. */
 function SlackReminders() {
   const { confirm, dialog } = useConfirm({ confirmLabel: 'Wyślij', cancelLabel: 'Anuluj' });
   const [data, setData] = useState(null);
@@ -47,7 +44,7 @@ function SlackReminders() {
     setLoading(true);
     setErr('');
     try {
-      const body = await adminRequest(SLACK_URL);
+      const body = await adminRequest(API_ROUTES.slackReminders);
       setData(body);
       setSelected(new Set(body.preview?.users?.map((u) => u.id) ?? []));
       setPreviewId(body.preview?.users?.[0]?.id ?? null);
@@ -93,12 +90,15 @@ function SlackReminders() {
     try {
       let body;
       try {
-        body = await adminRequest(SLACK_URL, { method: 'POST', body: JSON.stringify(payload) });
+        body = await adminRequest(API_ROUTES.slackReminders, {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
       } catch (e) {
         if (e.code !== 'recent_run') throw e;
         const at = short.format(new Date(e.body.run.started_at));
         if (!(await confirm(`Przypomnienia zostały już wysłane o ${at}. Wysłać ponownie?`))) return;
-        body = await adminRequest(SLACK_URL, {
+        body = await adminRequest(API_ROUTES.slackReminders, {
           method: 'POST',
           body: JSON.stringify({ ...payload, repeat: true }),
         });

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import { DEFAULT_LANG, LANGS } from '../config/site.js';
+import { reportError } from '../lib/reportError.js';
 
 export { DEFAULT_LANG };
 export const SUPPORTED_LANGS = new Set(LANGS);
@@ -14,7 +15,7 @@ export function langFromPath(pathname) {
   return SUPPORTED_LANGS.has(seg) ? seg : DEFAULT_LANG;
 }
 
-export function loadLocale(lang) {
+function loadLocale(lang) {
   if (!CACHE.has(lang)) {
     CACHE.set(
       lang,
@@ -34,12 +35,6 @@ export function loadLocale(lang) {
     );
   }
   return CACHE.get(lang);
-}
-
-/** Tylko do testow. */
-export function __resetLocaleCache() {
-  CACHE.clear();
-  RESOLVED.clear();
 }
 
 export function useTranslations() {
@@ -65,7 +60,7 @@ export function useTranslations() {
         if (active) setState({ lang, t: data, ready: true });
       })
       .catch((err) => {
-        console.error('Nie udalo sie wczytac tlumaczen:', err);
+        reportError('i18n', err);
         if (active) setState({ lang, t: {}, ready: true });
       });
 

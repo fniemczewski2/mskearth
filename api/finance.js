@@ -7,11 +7,11 @@ import { msg } from './_lib/messages.js';
 import { rejectIfLimited } from './_lib/rateLimit.js';
 import { SUBSCRIPTION_ID_RE, getStripe } from './_lib/stripe.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
+import { FINANCE_MAX_SUBSCRIPTIONS } from './_lib/config.js';
 
 export const config = { maxDuration: 30 };
 
 const LISTED_STATUSES = ['active', 'past_due'];
-const MAX_SUBSCRIPTIONS = 1000;
 const CURRENCY = 'pln';
 const MONTHS_PER_INTERVAL = { month: 1, year: 12 };
 
@@ -54,7 +54,7 @@ async function overview(stripe, query) {
     ...LISTED_STATUSES.map((status) =>
       stripe.subscriptions
         .list({ status, limit: 100, expand: ['data.customer'] })
-        .autoPagingToArray({ limit: MAX_SUBSCRIPTIONS })
+        .autoPagingToArray({ limit: FINANCE_MAX_SUBSCRIPTIONS })
     ),
   ]);
 

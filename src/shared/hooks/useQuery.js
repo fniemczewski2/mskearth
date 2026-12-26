@@ -4,13 +4,6 @@ import { QUERY_STALE_MS } from '../config/site.js';
 
 const cache = new Map();
 
-/** Usuwa wpisy z pamieci podrecznej; bez argumentu czysci wszystko (np. po zapisie w panelu). */
-export function invalidateQueries(prefix) {
-  for (const key of [...cache.keys()]) {
-    if (!prefix || key.startsWith(prefix)) cache.delete(key);
-  }
-}
-
 function load(key, fetcher) {
   const entry = { promise: null, data: undefined, at: 0 };
   entry.promise = Promise.resolve()

@@ -22,12 +22,11 @@ import {
   weekIndexWarsaw,
 } from './_lib/slackReminders.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
+import { SLACK_REMINDERS } from './_lib/config.js';
 
 export const config = { maxDuration: 60 };
 
 const AUTOMATION = 'slack_task_reminders';
-// Ponowna reczna wysylka w tym czasie wymaga potwierdzenia (ochrona przed podwojnym kliknieciem).
-const REPEAT_GUARD_MS = 10 * 60 * 1000;
 
 const SendSchema = z.object({
   action: z.literal('send'),
@@ -173,7 +172,7 @@ async function manualSend(req, res, admin) {
   const db = getSupabaseAdmin();
   if (!parsed.data.repeat) {
     const last = (await recentRuns(db, AUTOMATION, 1))?.[0];
-    if (last?.summary?.sent > 0 && Date.now() - Date.parse(last.started_at) < REPEAT_GUARD_MS) {
+    if (last?.summary?.sent > 0 && Date.now() - Date.parse(last.started_at) < SLACK_REMINDERS.repeatGuardMs) {
       return res.status(409).json({ code: 'recent_run', run: last });
     }
   }

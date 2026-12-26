@@ -24,12 +24,20 @@
       "destination": "/embed/belka"
     },
     {
+      "source": "/rss.xml",
+      "destination": "/api/rss?lang=pl"
+    },
+    {
+      "source": "/:lang(pl|en)/rss.xml",
+      "destination": "/api/rss?lang=:lang"
+    },
+    {
       "source": "/:lang(pl|en)/:rest*",
       "has": [
         {
           "type": "header",
           "key": "user-agent",
-          "value": ".*(facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|TelegramBot|Pinterest|redditbot|Mastodon|Bluesky|Applebot|bingbot|Googlebot|DuckDuckBot|YandexBot).*"
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|TelegramBot|Pinterest|redditbot|Mastodon|Bluesky|Applebot|bingbot|Googlebot|DuckDuckBot|YandexBot|SkypeUriPreview|Viber|vkShare|Embedly|Iframely|Google-InspectionTool|Qwantbot|SeznamBot).*"
         }
       ],
       "destination": "/api/page-meta?lang=:lang&rest=:rest*"
@@ -192,6 +200,9 @@
   ],
   "functions": {
     "api/page-meta.js": {
+      "includeFiles": "public/locales/*.json"
+    },
+    "api/rss.js": {
       "includeFiles": "public/locales/*.json"
     }
   }

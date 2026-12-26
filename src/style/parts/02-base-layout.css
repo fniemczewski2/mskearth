@@ -106,7 +106,7 @@ a {
   text-decoration: underline;
   text-decoration-thickness: 0.08em;
   text-underline-offset: 0.18em;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-color: color-mix(in oklch, currentColor 35%, transparent);
   transition:
     text-decoration-color var(--transition),
     color var(--transition);
@@ -151,7 +151,6 @@ button,
 .index a:where(:not(.clock, p a)),
 .foundation .documentsContainer a,
 .joinUsButton,
-.donateButton,
 .newsletterButton,
 .statut,
 .report,
@@ -193,11 +192,17 @@ button,
   color: var(--light);
 }
 
+/* Odwiedzone linki w formie przycisku: a:visited (fioletowy tekst) ma wyzsza specyficznosc niz
+   .primaryBtn, przez co tekst zlewal sie z fioletowym tlem (np. "Wróć na stronę główną" na 404). */
+a.primaryBtn:visited,
+a.cta:not(.ghost):visited {
+  color: var(--light);
+}
+
 button:hover,
 .index a:where(:not(.clock, p a)):hover,
 .foundation .documentsContainer a:hover,
 .joinUsButton:hover,
-.donateButton:hover,
 .newsletterButton:hover,
 .statut:hover,
 .report:hover {
@@ -261,7 +266,7 @@ button[disabled]:hover {
   bottom: 12px;
   right: 12px;
   display: none;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: color-mix(in oklch, var(--ink-deep) 50%, transparent);
   color: white;
   border: none;
   padding: 5px 10px;
@@ -269,27 +274,6 @@ button[disabled]:hover {
 }
 .film-container:hover .mute-button {
   display: block;
-}
-
-.spinner-container {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-.spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--green-wash);
-  border-top-color: var(--green);
-  border-radius: 50%;
-  display: inline-block;
-  animation: spinner 0.9s linear infinite;
-}
-@keyframes spinner {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .joinUs,
@@ -300,51 +284,6 @@ button[disabled]:hover {
   padding: 10px 30px;
   width: fit-content;
 }
-.joinUsAction,
-.donateAction {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.joinUsActionContainer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: nowrap;
-  margin: 10px auto;
-  width: 100%;
-}
-.joinUsAction.data {
-  margin-bottom: 0;
-  width: fit-content;
-}
-.joinUsAction.heading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: max-content;
-}
-.joinUsActionHeader,
-.donateActionHeader {
-  display: flex;
-  align-items: center;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  font-size: 1.2rem;
-  width: clamp(40%, min-content, 100%);
-}
-.joinUsIcon {
-  margin-right: 10px;
-  font-size: 36px;
-}
-.joinUsActionDetails {
-  font-weight: 600;
-  font-size: 1.2rem;
-  margin: 0 !important;
-}
-.joinUsAction a {
-  color: var(--light);
-}
 .joinUs ul {
   width: 100%;
 }
@@ -352,13 +291,6 @@ button[disabled]:hover {
 .formLabel,
 .agreementContainer {
   width: 100%;
-}
-
-.donate-form {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  width: min(680px, 92vw);
 }
 .amounts {
   display: flex;
@@ -409,8 +341,8 @@ form {
   width: max(320px, 20vw);
 }
 .form-container input[type='checkbox'] {
-  inline-size: 20px;
-  block-size: 20px;
+  inline-size: 24px;
+  block-size: 24px;
   margin: auto 5px;
   color: var(--green);
 }
@@ -599,17 +531,6 @@ a.mailto {
 .side-button:focus .description {
   text-decoration: underline;
 }
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: clamp(88px, 16vh, 160px) 16px 24px;
-  overflow-y: auto;
-  z-index: 20;
-}
 .overlay-content {
   background: var(--surface);
   color: var(--ink);
@@ -753,36 +674,18 @@ a.mailto {
   }
 
   .joinUsButton,
-  .donateButton,
   .newsletterButton {
     border-radius: 10px;
     margin: 10px 5px;
     font-size: 20px;
   }
-  .joinUsAction {
-    flex-direction: column;
-    margin: auto;
-    width: 100%;
-    font-size: 16px;
-  }
-  .joinUsAction i {
-    font-size: 1.5rem;
-  }
-  .joinUsActionContainer {
-    margin: 10px auto;
-    flex-direction: column;
-  }
-  .joinUsButton i,
-  .donateButton i {
+  .joinUsButton i {
     font-size: 12px;
   }
   .formField,
   .formLabel,
   .agreementContainer {
     max-width: 400px;
-  }
-  .side-button {
-    display: none;
   }
   .foundation p,
   .foundation a {
@@ -793,22 +696,24 @@ a.mailto {
     width: 0;
   }
   .amounts button,
-  a.joinUsButton,
-  a.donateButton {
+  a.joinUsButton {
     font-size: 14px;
     padding: 12px 16px;
     margin: 0;
   }
 }
+/* Przyciski boczne tylko na szerokich ekranach: na wezszych zaslanialy tresc i formularze. */
+@media (max-width: 1023.98px) {
+  .side-button {
+    display: none;
+  }
+}
+
 @media (min-width: 769px) {
   .cta {
     border-radius: 5px;
   }
-  .joinUsAction {
-    flex-direction: row;
-  }
   .joinUsButton,
-  .donateButton,
   .newsletterButton {
     border-radius: 10px;
     margin: 10px 0 10px 10px;
@@ -887,8 +792,7 @@ a.logo {
   align-items: center;
 }
 
-nav ul,
-.bm-menu ul {
+nav ul {
   list-style: none;
   padding: 0;
   font-family: var(--main-font), sans-serif;
@@ -933,7 +837,7 @@ nav ul,
    co dawalo jasna ramke wokol aktywnej zakladki. Aktywna pozycja ma tylko podkreslenie. */
 @media (hover: hover) {
   .navbarItems li:not(.active):not(.flags-item):hover {
-    background-color: rgba(255, 255, 255, 0.14);
+    background-color: color-mix(in oklch, var(--on-dark) 14%, transparent);
   }
 }
 .navbarItems li.flags-item::after {
@@ -943,29 +847,6 @@ nav ul,
 .navbarItems li.active::after {
   scale: 1 1;
   background: linear-gradient(90deg, var(--surface), var(--green-wash));
-}
-
-.bm-burger-button {
-  width: 32px;
-  height: 32px;
-  position: absolute;
-  left: 25px;
-  top: 35px;
-}
-
-.bm-burger-button span {
-  background-color: var(--light);
-  z-index: 11;
-}
-
-.bm-menu-wrap {
-  background-color: var(--green);
-  max-width: 80vw;
-  position: absolute;
-  left: 0;
-  top: 11vh;
-  padding: 20px;
-  z-index: -1;
 }
 
 .mobileHeader {

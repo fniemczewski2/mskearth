@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 
-import Loader from '../../shared/components/Loader.jsx';
+import Skeleton from '../../shared/components/Skeleton.jsx';
 import Seo from '../../shared/components/Seo.jsx';
 import { useConfirm } from '../../shared/components/ConfirmDialog.jsx';
-import { REQUEST_TIMEOUT_MS, SITE_URL } from '../../shared/config/site.js';
+import { API_ROUTES, REQUEST_TIMEOUT_MS, SITE_URL } from '../../shared/config/site.js';
 import { useTranslations } from '../../shared/i18n/useTranslations.js';
 import { formatDay, groupByDate } from './slots.js';
 import './survey.css';
-
-const BOOK_URL = '/api/survey-book';
 
 /** Token z linku w e-mailu: we fragmencie adresu (#t=...), wiec nie trafia do serwera z zadaniem strony. */
 function readToken(hash) {
@@ -20,7 +18,7 @@ async function call(body) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const res = await fetch(BOOK_URL, {
+    const res = await fetch(API_ROUTES.surveyBook, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(body),
@@ -34,7 +32,6 @@ async function call(body) {
   }
 }
 
-/** Samodzielna zmiana terminow lub anulowanie rezerwacji z linku w e-mailu. */
 export default function ManageBookingPage() {
   const { slug } = useParams();
   const { hash } = useLocation();
@@ -133,8 +130,10 @@ export default function ManageBookingPage() {
     }
   };
 
-  const save = () =>
-    run(async () => {
+  const save = () => {
+    // aria-disabled zamiast disabled: przycisk zostaje w kolejnosci Tab i czytnik odczytuje podpowiedz.
+    if (busy || !changed) return undefined;
+    return run(async () => {
       if (selected.size === 0) {
         setNotice({
           type: 'error',
@@ -151,8 +150,10 @@ export default function ManageBookingPage() {
           : s.manageSaved || 'Zapisaliśmy zmiany.',
       });
     });
+  };
 
   const cancelAll = async () => {
+    if (busy) return;
     if (!(await confirm(s.manageCancelQuestion || 'Anulować rezerwację wszystkich przyszłych terminów?')))
       return;
     run(async () => {
@@ -173,7 +174,7 @@ export default function ManageBookingPage() {
     return (
       <main className="survey">
         {seo}
-        <Loader />
+        <Skeleton variant="page" />
       </main>
     );
   }
@@ -282,25 +283,32 @@ export default function ManageBookingPage() {
               ))}
             </fieldset>
 
-            <div className="buttonContainer survey-manageActions">
+            <div className="survey-manageActions">
               <button
-                className="primaryBtn"
+                className="survey-saveBtn"
                 type="button"
                 onClick={save}
                 aria-disabled={busy || !changed ? 'true' : 'false'}
-                disabled={!changed}
+                aria-describedby={changed ? undefined : 'manage-save-hint'}
               >
+                <i className="bi bi-check2" aria-hidden="true" />
                 {busy ? s.sending || 'Zapisywanie…' : s.manageSave || 'Zapisz zmiany'}
               </button>
               <button
-                className="cms-btnDanger survey-cancelBtn"
+                className="survey-cancelBtn"
                 type="button"
                 onClick={cancelAll}
                 aria-disabled={busy ? 'true' : 'false'}
               >
+                <i className="bi bi-x" aria-hidden="true" />
                 {s.manageCancel || 'Anuluj rezerwację'}
               </button>
             </div>
+            {!changed && (
+              <p id="manage-save-hint" className="survey-saveHint">
+                {s.manageSaveHint || 'Zaznacz lub odznacz termin, żeby zapisać zmiany.'}
+              </p>
+            )}
           </>
         )}
 

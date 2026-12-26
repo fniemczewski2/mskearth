@@ -1,7 +1,8 @@
+import { ARTICLE_EDITOR } from '../../../../shared/config/site.js';
 // Kadrowanie i zmniejszanie zdjec w przegladarce przed wyslaniem do Storage.
 
-export const MAX_SIDE = 2000;
-export const WEBP_QUALITY = 0.85;
+const MAX_SIDE = ARTICLE_EDITOR.maxImageSide;
+const WEBP_QUALITY = ARTICLE_EDITOR.imageQuality;
 
 /** Wymiary po zmniejszeniu tak, by dluzszy bok nie przekraczal `maxSide` (bez powiekszania). */
 export function fitWithin(width, height, maxSide = MAX_SIDE) {
@@ -112,6 +113,41 @@ export async function prepareUpload(source, crop = null) {
     }
   }
   return processImage(source, { crop, name: source.name });
+}
+
+export const OG_SIZE = ARTICLE_EDITOR.ogImage;
+
+/** Obszar zrodla wypelniajacy docelowe proporcje (przyciecie od srodka, jak object-fit: cover). */
+export function coverArea(srcW, srcH, outW, outH) {
+  const scale = Math.max(outW / srcW, outH / srcH);
+  const width = Math.min(srcW, Math.round(outW / scale));
+  const height = Math.min(srcH, Math.round(outH / scale));
+  return { x: Math.round((srcW - width) / 2), y: Math.round((srcH - height) / 2), width, height };
+}
+
+/**
+ * Okladka do podgladow linkow (Facebook, LinkedIn, X, komunikatory): JPEG 1200x630.
+ * JPEG, bo czesc serwisow nie pokazuje podgladow w formacie WebP.
+ */
+export async function makeOgImage(source) {
+  const bitmap = await decode(source);
+  try {
+    const { width: srcW, height: srcH } = sizeOf(bitmap);
+    const area = coverArea(srcW, srcH, OG_SIZE.width, OG_SIZE.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = OG_SIZE.width;
+    canvas.height = OG_SIZE.height;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, OG_SIZE.width, OG_SIZE.height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, area.x, area.y, area.width, area.height, 0, 0, OG_SIZE.width, OG_SIZE.height);
+    const blob = await toBlob(canvas, 'image/jpeg', 0.85);
+    if (!blob) throw new Error('Nie udało się przygotować okładki do udostępniania.');
+    return { file: new File([blob], 'okladka-og.jpg', { type: 'image/jpeg' }), ...OG_SIZE };
+  } finally {
+    bitmap.close?.();
+  }
 }
 
 /** Pobiera zapisany obraz jako Blob (do ponownego kadrowania). */

@@ -5,6 +5,7 @@ import { INTL_LOCALE } from '../shared/config/site.js';
 
 import { useTranslations } from '../shared/i18n/useTranslations.js';
 import { fetchClimateClock } from './climateClockApi.js';
+import { reportError } from '../shared/lib/reportError.js';
 
 const pad = (number, length) => String(number ?? 0).padStart(length, '0');
 
@@ -20,7 +21,7 @@ function Clock() {
         const ts = mods?.carbon_deadline_1?.timestamp;
         if (active && ts) setDeadline(DateTime.fromISO(ts, { zone: 'utc' }));
       })
-      .catch((err) => console.error('Clock API error:', err));
+      .catch((err) => reportError('clock', err));
 
     const id = setInterval(() => setNow(DateTime.utc()), 1000);
     return () => {

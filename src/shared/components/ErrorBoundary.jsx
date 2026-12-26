@@ -2,6 +2,7 @@ import { Component } from 'react';
 import PropTypes from 'prop-types';
 
 import { CONTACT_EMAIL, DEFAULT_LANG, LANGS } from '../config/site.js';
+import { reportError } from '../lib/reportError.js';
 
 // Granica bledow dziala takze wtedy, gdy tlumaczenia sie nie wczytaly, dlatego teksty sa w kodzie.
 const TEXT = {
@@ -37,7 +38,7 @@ export default class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    console.error('Nieobsluzony blad renderowania:', error, info?.componentStack);
+    reportError('render', error, info?.componentStack);
   }
 
   componentDidUpdate(prevProps) {

@@ -1,7 +1,9 @@
+import { reportError } from './reportError.js';
+
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 /** Klucz witryny Cloudflare Turnstile; pusty oznacza, ze captcha jest wylaczona. */
-export const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || undefined;
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || undefined;
 
 let scriptPromise = null;
 
@@ -54,7 +56,7 @@ export async function getCaptchaToken({ signal } = {}) {
       });
     });
   } catch (err) {
-    if (err?.name !== 'AbortError') console.error('Captcha error:', err);
+    if (err?.name !== 'AbortError') reportError('captcha', err);
     return undefined;
   } finally {
     if (widgetId !== undefined) window.turnstile?.remove(widgetId);

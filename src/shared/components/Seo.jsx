@@ -14,6 +14,9 @@ export default function Seo({
   type = 'website',
   noindex = false,
   langs = LANGS,
+  keywords = [],
+  imageAlt = '',
+  imageSize = null,
 }) {
   const absImage = image?.startsWith('http') ? image : `${SITE_URL}${image ?? DEFAULT_OG_IMAGE}`;
   const hasLangPrefix = url && /^https:\/\/[^/]+\/(pl|en)(\/|$)/.test(url);
@@ -26,6 +29,15 @@ export default function Seo({
       <title>{title}</title>
       {noindex && <meta name="robots" content="noindex" />}
       {description && <meta name="description" content={description} />}
+      {keywords.length > 0 && <meta name="keywords" content={keywords.join(', ')} />}
+      {pageLang && (
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title={pageLang === 'en' ? 'News (RSS)' : 'Aktualności (RSS)'}
+          href={`${SITE_URL}/${pageLang}/rss.xml`}
+        />
+      )}
       {url && !noindex && <link rel="canonical" href={url} />}
       {showAlternates &&
         langs.map((l) => <link key={l} rel="alternate" hrefLang={l} href={alternateFor(url, l)} />)}
@@ -36,6 +48,10 @@ export default function Seo({
       <meta property="og:title" content={title} />
       {description && <meta property="og:description" content={description} />}
       <meta property="og:image" content={absImage} />
+      {imageSize && <meta property="og:image:width" content={String(imageSize.width)} />}
+      {imageSize && <meta property="og:image:height" content={String(imageSize.height)} />}
+      {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+      {type === 'article' && keywords.map((k) => <meta key={k} property="article:tag" content={k} />)}
       {url && <meta property="og:url" content={url} />}
       {pageLang && <meta property="og:locale" content={OG_LOCALE[pageLang]} />}
       <meta name="twitter:card" content="summary_large_image" />
@@ -54,4 +70,7 @@ Seo.propTypes = {
   type: PropTypes.string,
   noindex: PropTypes.bool,
   langs: PropTypes.arrayOf(PropTypes.oneOf(LANGS)),
+  keywords: PropTypes.arrayOf(PropTypes.string),
+  imageAlt: PropTypes.string,
+  imageSize: PropTypes.shape({ width: PropTypes.number, height: PropTypes.number }),
 };

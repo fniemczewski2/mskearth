@@ -23,6 +23,3 @@ export const DONATION_RECIPIENT = 'Fundacja Przyjaciół Młodzieżowego Strajku
 // Serwis dziala wylacznie na kluczach produkcyjnych Stripe.
 export const CHECKOUT_SESSION_RE = /^cs_live_[A-Za-z0-9]{10,250}$/;
 export const SUBSCRIPTION_ID_RE = /^sub_[A-Za-z0-9]{8,250}$/;
-
-/** Jak dlugo link z potwierdzenia wplaty otwiera panel zarzadzania subskrypcja. */
-export const MANAGE_LINK_TTL_SECONDS = 24 * 60 * 60;

@@ -30,7 +30,6 @@ function sampleVars(title) {
   };
 }
 
-/** Kontrolki jednego szablonu: wlaczenie, temat, tresc, ostrzezenie o nieznanych znacznikach i podglad. */
 function TemplateFields({ legend, hint, value, onChange, vars, children }) {
   const uid = useId();
   const unknown = [...new Set([...unknownPlaceholders(value.subject), ...unknownPlaceholders(value.body)])];
@@ -106,7 +105,6 @@ TemplateFields.propTypes = {
   children: PropTypes.node,
 };
 
-/** Edycja e-maili ankiety: potwierdzenie, anulowanie i przypomnienia z terminem wysylki. */
 export default function SurveyEmailSettings({ value, onChange, title }) {
   const uid = useId();
   const vars = sampleVars(title);

@@ -46,7 +46,7 @@ const MESSAGES = {
   },
 };
 
-export function langOf(req) {
+function langOf(req) {
   const fromBody = req.body?.locale ?? req.body?.lang;
   if (LANGS.includes(fromBody)) return fromBody;
   const header = String(req.headers?.['accept-language'] ?? '').toLowerCase();

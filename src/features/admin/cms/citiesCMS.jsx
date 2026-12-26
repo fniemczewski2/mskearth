@@ -5,7 +5,7 @@ import { useConfirm } from '../../../shared/components/ConfirmDialog.jsx';
 
 const emptyCity = { name: '', facebook: '', instagram: '', meetings: '', voivodeship: '' };
 
-export function CitiesCMS() {
+function CitiesCMS() {
   const { confirm, dialog } = useConfirm();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -80,7 +80,7 @@ export function CitiesCMS() {
       <section className="cms-section">
         {err && <div className="cms-error">{err}</div>}
         {loading ? (
-          <div>Ładowanie…</div>
+          <Skeleton variant="list" count={4} />
         ) : rows.length === 0 ? (
           <div className="cms-empty">Brak miast.</div>
         ) : (
@@ -215,8 +215,9 @@ import {
   updateLocalContact,
   deleteLocalContact,
 } from '../../map/db/localContacts.js';
+import Skeleton from '../../../shared/components/Skeleton.jsx';
 
-export function LocalContactsCMS() {
+function LocalContactsCMS() {
   const { confirm, dialog } = useConfirm();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -295,7 +296,7 @@ export function LocalContactsCMS() {
       <section>
         {err && <div className="cms-error">{err}</div>}
         {loading ? (
-          <div>Ładowanie…</div>
+          <Skeleton variant="list" count={4} />
         ) : rows.length === 0 ? (
           <div className="cms-empty">Brak kontaktów.</div>
         ) : (

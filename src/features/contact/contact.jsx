@@ -1,12 +1,13 @@
 import { useId, useRef, useState } from 'react';
 
 import Seo from '../../shared/components/Seo.jsx';
-import Loader from '../../shared/components/Loader.jsx';
+import Skeleton from '../../shared/components/Skeleton.jsx';
 import Honeypot from '../../shared/components/Honeypot.jsx';
 import useQuery from '../../shared/hooks/useQuery.js';
 import { getCaptchaToken } from '../../shared/lib/captcha.js';
 import { useTranslations } from '../../shared/i18n/useTranslations.js';
 import {
+  API_ROUTES,
   CONTACT_LIMITS,
   EMAIL_MAX_LENGTH,
   EMAIL_RE,
@@ -15,8 +16,8 @@ import {
   SITE_URL,
 } from '../../shared/config/site.js';
 import { fetchContactPeople } from './db/contactPeople.js';
+import { reportError } from '../../shared/lib/reportError.js';
 
-const CONTACT_URL = '/api/contact';
 const FIELDS = ['email', 'subject', 'message'];
 
 function Contact() {
@@ -59,7 +60,7 @@ function Contact() {
     const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
       const captcha = await getCaptchaToken({ signal: controller.signal });
-      const res = await fetch(CONTACT_URL, {
+      const res = await fetch(API_ROUTES.contact, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ email, subject, message, company, captcha, locale: lang }),
@@ -68,7 +69,7 @@ function Contact() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setStatus('ok');
     } catch (err) {
-      console.error('Contact form error:', err);
+      reportError('contact', err);
       setStatus('error');
     } finally {
       clearTimeout(timeoutId);
@@ -190,16 +191,16 @@ function Contact() {
       </div>
 
       <section className="contact-persons" data-reveal aria-busy={loading ? 'true' : 'false'}>
-        {loading && <Loader />}
+        {loading && <Skeleton variant="cards" count={4} />}
 
         {!loading && loadErr && <p role="alert">{c.loadError ?? 'Nie udało się wczytać kontaktów.'}</p>}
 
         {!loading &&
           !loadErr &&
-          contacts.map((p) => {
+          contacts.map((p, i) => {
             const tel = p.phone ? p.phone.replace(/\s+/g, '') : '';
             return (
-              <article className="contact-person" key={p.id}>
+              <article className="contact-person stagger-item" style={{ '--i': i }} key={p.id}>
                 <div className="iconContainer" aria-hidden="true">
                   <i className="bi bi-person-fill" aria-hidden="true" />
                 </div>

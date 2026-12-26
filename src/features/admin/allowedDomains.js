@@ -1,6 +1,6 @@
 // Domeny, z ktorych mozna logowac sie do panelu przez Google.
 // Ta sama lista jest w supabase/migrations/*_admin_google_domains.sql (blokada po stronie serwera).
-export const ALLOWED_ADMIN_DOMAINS = ['msk.earth', 'fpmsk.org.pl'];
+const ALLOWED_ADMIN_DOMAINS = ['msk.earth', 'fpmsk.org.pl'];
 
 /** Dokladne dopasowanie domeny (bez subdomen), bez wzgledu na wielkosc liter. */
 export function isAllowedAdminEmail(email) {
@@ -34,7 +34,7 @@ export function isGoogleSession(session) {
 }
 
 /** Czy token Supabase pochodzi z logowania OAuth (claim amr zawiera method "oauth"). */
-export function isOAuthToken(token) {
+function isOAuthToken(token) {
   const amr = jwtClaims(token)?.amr;
   return Array.isArray(amr) && amr.some((m) => m?.method === 'oauth');
 }

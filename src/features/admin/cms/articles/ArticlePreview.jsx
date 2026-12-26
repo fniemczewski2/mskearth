@@ -2,8 +2,14 @@ import { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 
 import { sanitizeArticle } from '../../../../shared/lib/sanitize.js';
+import { SITE_HOST } from '../../../../shared/config/site.js';
 
-/** Podglad artykulu z tym samym filtrem HTML co strona publiczna (sanitizeArticle). */
+function excerpt(html, max = 155) {
+  const doc = new DOMParser().parseFromString(html || '', 'text/html');
+  const text = (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}
+
 export default function ArticlePreview({ form, images }) {
   const [lang, setLang] = useState('pl');
   const en = lang === 'en';
@@ -36,6 +42,15 @@ export default function ArticlePreview({ form, images }) {
           ))}
         </div>
       </div>
+
+      <figure className="cms-shareCard" aria-label="Podgląd udostępnienia linku">
+        {shown[0]?.url && <img src={shown[0].url} alt="" />}
+        <div>
+          <small>{SITE_HOST}</small>
+          <strong>{title || '(bez tytułu)'}</strong>
+          <p>{subtitle || excerpt(content)}</p>
+        </div>
+      </figure>
 
       <article className="singleNewsElement cms-previewArticle" lang={lang}>
         {shown.length > 0 && (

@@ -23,7 +23,7 @@ export const MAX_DAYS_BEFORE = 60;
 
 const SIGNATURE = 'Fundacja Przyjaciół Młodzieżowego Strajku Klimatycznego';
 
-export const DEFAULT_CONFIRMATION = {
+const DEFAULT_CONFIRMATION = {
   enabled: true,
   subject: 'Potwierdzenie zapisu: {tytul}',
   body: `Cześć {imie},
@@ -39,7 +39,7 @@ Jeśli chcesz zmienić termin albo zrezygnować, skorzystaj z linku:
 ${SIGNATURE}`,
 };
 
-export const DEFAULT_CANCELLATION = {
+const DEFAULT_CANCELLATION = {
   enabled: true,
   subject: 'Anulowano zapis: {tytul}',
   body: `Cześć {imie},
