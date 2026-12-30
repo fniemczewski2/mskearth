@@ -34,6 +34,7 @@ export const SLACK_TIMEOUT_MS = 8000;
 export const CAPTCHA_TOKEN_MAX_LENGTH = 2048;
 
 export const SEO_DESCRIPTION_LENGTH = 155;
+export const APP_SHELL = { cacheMs: 60_000, timeoutMs: 4000 };
 export const OG_IMAGE_SIZE = { width: 1200, height: 630 };
 export const RSS_FEED = { limit: 20, summaryLength: 400, cacheSeconds: 900 };
 

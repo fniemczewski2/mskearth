@@ -36,17 +36,19 @@ Serwis działa wyłącznie na kluczach produkcyjnych Stripe (identyfikatory sesj
 
 ## Wydanie
 
-`npm run release` (`scripts/release.mjs`) wykonuje kolejno: formatowanie, lint, testy, `npm audit` i build, czyli ten sam zestaw co CI. Gdy wszystko przejdzie, podbija wersję w `package.json` i `package-lock.json`, pokazuje opis commita i po potwierdzeniu robi `git add -A`, `git commit` oraz `git push`. Przy błędzie którejkolwiek kontroli wersja wraca do poprzedniej i nic nie jest commitowane.
+`npm run release` (`scripts/release.mjs`): format (zmienione pliki), lint, testy, `npm audit`, build; po sukcesie commit i push.
 
-```bash
-npm run release              # patch: 0.2.0 -> 0.2.1
-npm run release -- --minor   # 0.2.0 -> 0.3.0
-npm run release -- --major   # 0.2.0 -> 1.0.0
-npm run release -- --yes     # bez pytania o potwierdzenie
-npm run release -- --only=lint,test   # wybrane kontrole do diagnozy; wydania nie wykona
-```
+| Flaga | Działanie |
+| --- | --- |
+| `-patch` (domyślna) | 1.2.3 -> 1.2.4 |
+| `-minor` | 1.2.3 -> 1.3.0 |
+| `-major` | 1.2.3 -> 2.0.0 |
+| `-notest` | pomija vitest; potwierdzenie domyślnie „nie” |
+| `-yes` | commit i push bez pytania; po nieudanej kontroli i tak pyta |
+| `-dry-run` | same kontrole, bez zmian w plikach, commita i push |
+| `-tylko=lint,test` | wybrane kontrole do diagnozy; wydania nie wykonuje |
 
-Flagi `--minor`, `--major` i `--dry-run` działają też bez `--` (`npm run release --minor`); `--yes` i `--only` wymagają zapisu z `--`.
+Flagi podaje się z jednym myślnikiem, bez `--`, np. `npm run release -minor`. Kontrole zielone oznaczają powodzenie, czerwone błąd. Enter przy pytaniu o commit zatwierdza, gdy żadna kontrola nie została pominięta. Po nieudanej kontroli można mimo to zatwierdzić wydanie (domyślnie „nie”). Testy pokazują postęp w jednej linii, a nieudane są wypisane w podsumowaniu. Odmowa i Ctrl+C przywracają poprzednią wersję.
 
 Skrypt commituje wszystkie zmiany w katalogu roboczym, także nieśledzone pliki. Odmawia wydania, gdy wśród zmian są pliki wyglądające na sekrety (`.env*` poza `.env.example`, `*.pem`, `*.key`).
 

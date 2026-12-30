@@ -11,13 +11,15 @@ import {
   SITE_URL,
 } from '../src/shared/config/site.js';
 import { ARTICLE_META_COLUMNS, articleText, coverImage, escapeHtml, feedUrl } from './_lib/articles.js';
+import { injectMeta, loadAppShell } from './_lib/appShell.js';
 import { log } from './_lib/log.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 
 /**
- * Wersja strony dla robotow, ktore nie wykonuja JavaScriptu (podglady linkow, czesc wyszukiwarek).
- * vercel.json kieruje tu zadania z ich User-Agent; ludzie dostaja aplikacje React.
- * Tresc (tytul, opis, obraz) jest ta sama, co w aplikacji.
+ * Metadane stron w HTML-u z serwera (podglady linkow i wyszukiwarki nie wykonuja JavaScriptu).
+ * - artykul (?app=1): kazdy odbiorca dostaje aplikacje React z metadanymi artykulu, wiec podglad
+ *   nie zalezy od rozpoznania robota po User-Agent;
+ * - pozostale strony: vercel.json kieruje tu tylko znane roboty, ktore dostaja prosty HTML.
  */
 const SEO_KEYS = {
   '': 'home',
@@ -68,7 +70,7 @@ async function articleMeta(lang, id, t) {
   };
 }
 
-function render({ lang, url, meta, status }) {
+function headTags({ lang, url, meta, status }) {
   const image = meta.image ?? {
     url: `${SITE_URL}${DEFAULT_OG_IMAGE}`,
     type: 'image/png',
@@ -85,7 +87,7 @@ function render({ lang, url, meta, status }) {
           .join('')
       : '';
   const keywords = meta.keywords ?? [];
-  const lines = [
+  return [
     `<title>${escapeHtml(meta.title)}</title>`,
     `<meta name="description" content="${escapeHtml(meta.description)}">`,
     keywords.length ? `<meta name="keywords" content="${escapeHtml(keywords.join(', '))}">` : '',
@@ -112,19 +114,25 @@ function render({ lang, url, meta, status }) {
     `<meta name="twitter:description" content="${escapeHtml(meta.description)}">`,
     `<meta name="twitter:image" content="${escapeHtml(image.url)}">`,
     image.alt ? `<meta name="twitter:image:alt" content="${escapeHtml(image.alt)}">` : '',
-  ].filter(Boolean);
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
 
+const bodyHtml = ({ url, meta }) => `<h1>${escapeHtml(meta.heading ?? meta.title)}</h1>
+<p>${escapeHtml(meta.text ?? meta.description)}</p>
+<p><a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p>`;
+
+function render(page) {
   return `<!doctype html>
-<html lang="${lang}">
+<html lang="${page.lang}">
 <head>
 <meta charset="utf-8">
-${lines.join('\n')}
+${headTags(page)}
 </head>
 <body>
 <main>
-<h1>${escapeHtml(meta.heading ?? meta.title)}</h1>
-<p>${escapeHtml(meta.text ?? meta.description)}</p>
-<p><a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p>
+${bodyHtml(page)}
 </main>
 </body>
 </html>`;
@@ -140,7 +148,28 @@ export default async function handler(req, res) {
   const url = `${SITE_URL}/${lang}${pagePath}`;
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Vary', 'User-Agent');
+
+  const asApp = req.query?.app === '1';
+  const shell = asApp ? await loadAppShell(req.headers?.host) : null;
+  if (asApp && !shell) {
+    // Bez szablonu aplikacji: ten sam adres z ?static=1 vercel.json obsluguje plikiem statycznym.
+    log.error('page_meta.shell_missing', new Error('Brak dist/index.html'), { path: pagePath });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(307, `/${lang}${pagePath}?static=1`);
+  }
+  if (!asApp) res.setHeader('Vary', 'User-Agent');
+
+  const send = (page) =>
+    res.status(page.status).send(
+      shell
+        ? injectMeta(shell, {
+            lang,
+            head: headTags(page),
+            noscript: bodyHtml(page),
+            noindex: page.status !== 200,
+          })
+        : render(page)
+    );
 
   try {
     const t = await loadLocale(lang);
@@ -162,13 +191,24 @@ export default async function handler(req, res) {
         langs: [],
       };
       res.setHeader('Cache-Control', 'public, s-maxage=60');
-      return res.status(404).send(render({ lang, url, meta: notFound, status: 404 }));
+      return send({ lang, url, meta: notFound, status: 404 });
     }
 
-    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
-    return res.status(200).send(render({ lang, url, meta, status: 200 }));
+    // Artykul krocej: poprawiona okladka ma byc widoczna w podgladzie w ciagu kilku minut.
+    res.setHeader(
+      'Cache-Control',
+      asApp
+        ? 'public, s-maxage=60, stale-while-revalidate=300'
+        : 'public, s-maxage=600, stale-while-revalidate=3600'
+    );
+    return send({ lang, url, meta, status: 200 });
   } catch (err) {
     log.error('page_meta', err, { path: pagePath });
+    // Blad bazy nie moze zablokowac czytelnikowi strony: aplikacja sama pokaze stan bledu.
+    if (shell) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).send(shell);
+    }
     return res.status(500).send('<!doctype html><title>Error</title>');
   }
 }

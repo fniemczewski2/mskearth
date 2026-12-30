@@ -32,6 +32,26 @@
       "destination": "/api/rss?lang=:lang"
     },
     {
+      "source": "/:lang(pl|en)/aktualnosci/:id",
+      "missing": [
+        {
+          "type": "query",
+          "key": "static"
+        }
+      ],
+      "destination": "/api/page-meta?app=1&lang=:lang&rest=aktualnosci/:id"
+    },
+    {
+      "source": "/aktualnosci/:id",
+      "missing": [
+        {
+          "type": "query",
+          "key": "static"
+        }
+      ],
+      "destination": "/api/page-meta?app=1&lang=pl&rest=aktualnosci/:id"
+    },
+    {
       "source": "/:lang(pl|en)/:rest*",
       "has": [
         {
@@ -200,7 +220,7 @@
   ],
   "functions": {
     "api/page-meta.js": {
-      "includeFiles": "public/locales/*.json"
+      "includeFiles": "{public/locales/*.json,dist/index.html}"
     },
     "api/rss.js": {
       "includeFiles": "public/locales/*.json"
